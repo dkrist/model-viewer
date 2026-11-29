@@ -45,4 +45,4 @@ Edit or replace `index.html`, change `VERSION` in `sw.js` (for example `model-vi
 | `sw.js` | Offline cache |
 | `icons/` | App icons |
 
-Built with [three.js](https://threejs.org) (MIT licence).
+Built by Claude for David Krist. Uses [three.js](https://threejs.org) (MIT licence).
