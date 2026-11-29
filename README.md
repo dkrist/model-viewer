@@ -36,11 +36,17 @@ Right-click a `.stl` or `.3mf` → **Open with → Choose another app** → **Mo
 
 Edit or replace `index.html`, change `VERSION` in `sw.js` (for example `model-viewer-v2`), then commit and push. Installed copies update the next time they open while online.
 
+## Editing
+
+Edit `src/app.html`, then run `python tools/build.py` to rebuild `index.html` (it inlines three.js from `vendor/three-r128/`). See [docs/BUILD_NOTES.md](docs/BUILD_NOTES.md) for how it works and [docs/ROADMAP.md](docs/ROADMAP.md) for what's next.
+
 ## Files
 
 | File | Purpose |
 |---|---|
-| `index.html` | The whole viewer (three.js r128 is included in the file) |
+| `index.html` | The whole viewer, built from `src/app.html` (three.js r128 is included in the file) |
+| `src/`, `vendor/`, `tools/` | Source, three.js r128 and the build script |
+| `docs/` | Build notes, roadmap and project brief |
 | `manifest.webmanifest` | App name, icons, and the `.stl` / `.3mf` file handlers |
 | `sw.js` | Offline cache |
 | `icons/` | App icons |

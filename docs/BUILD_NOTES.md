@@ -1,0 +1,73 @@
+# Model Viewer: build notes
+
+Built 28 Nov 2026 with Claude, as a spin-off of David's 3D Printing project (sliding-lid boxes, removable cup system, Cup Maker).
+
+## What it is
+
+A single-page 3D viewer for `.stl` and `.3mf` files that:
+
+- runs fully offline (three.js r128 is inlined into `index.html`)
+- never uploads files: everything is read in the browser
+- installs as a desktop app from Edge or Chrome, and registers for **Open with** on `.stl` / `.3mf`
+
+Live: https://dkrist.github.io/model-viewer/ · Repo: https://github.com/dkrist/model-viewer
+
+## Files
+
+| Path | Purpose |
+|---|---|
+| `src/app.html` | Source of the page (HTML, CSS, JS). Has three placeholders where the libraries are inlined |
+| `vendor/three-r128/` | three.js r128 (`three.min.js`, `OrbitControls.js`, `STLLoader.js`, MIT licence) |
+| `tools/build.py` | Inlines the vendor files into `src/app.html` → `index.html` |
+| `index.html` | Built output that GitHub Pages serves. Don't edit by hand |
+| `manifest.webmanifest` | App name, icons, `file_handlers` for `.stl` / `.3mf` (`launch_type: single-client`) |
+| `sw.js` | Offline cache, network-first. Bump `VERSION` on every release |
+| `icons/` | 192 and 512 px app icons |
+
+## How the code works (src/app.html)
+
+- **Rendering:** three.js WebGLRenderer, PerspectiveCamera (Z up), OrbitControls with damping, hemisphere light plus two directional lights, double-sided `MeshStandardMaterial`.
+- **Zip reader:** our own reader. It parses the zip central directory and inflates entries with the browser's `DecompressionStream('deflate-raw')`, so no JSZip/fflate is needed. No Zip64 support (files over 4 GB).
+- **3MF loader:**
+  1. Finds the root model through `_rels/.rels`, then walks build `item`s → `object`s → `component`s.
+  2. Follows `p:path` into `3D/Objects/*.model`, the Bambu production extension.
+  3. Composes 3MF transforms. 3MF uses a row-vector 4×3 layout, converted to a column-major `Matrix4`.
+  4. Colours come from Bambu `Metadata/model_settings.config`, where object and part `extruder` values index into `filament_colour` in `Metadata/project_settings.config`. Bambu part ids equal the component object ids.
+  5. If there's no extruder data, it falls back to `basematerials` `displaycolor`, then to one colour per file.
+  6. Skips items with `printable="0"`.
+- **STL:** the three.js `STLLoader` handles both ASCII and binary.
+- **Layout:**
+  - Separate files are placed side by side along X with a 10 mm gap (toggle).
+  - Explode moves each part away from the file's centre.
+  - The 256 mm bed grid follows the models: it's centred under them at their lowest Z.
+- **Size readout:** world-space bounding box of visible parts, triangle count, signed-volume sum, and weight at 1.24 g/cm³ for solid PLA.
+- **Open with:** `launchQueue.setConsumer` takes file handles from the OS.
+- **Service worker:** registered only on https and not inside claude.ai.
+
+## Decisions and lessons
+
+- **Single self-contained file.** CDN loading failed inside the claude.ai artifact sandbox, and offline use matters for an installed app.
+- **Own zip reader.** It avoids another library and `DecompressionStream` is in every current browser.
+- **Bed z-fighting fix (flicker in Bottom view).** The grid lines sat at the model's bottom face (Z=0). Fixes:
+  - grid lines moved to Z −0.15 and the bed plate to Z −0.3
+  - the bed is hidden automatically whenever the camera is below it
+- **`bounds()` must call `world.updateMatrixWorld(true)`.** Otherwise Fit and the size readout use stale positions right after layout.
+- **Edge install.** File handling only registers if the install completes and you click **Allow** on the app prompt. David's first attempt didn't finish; the second worked (seen in `edge://apps`).
+- **Explorer preview pane.** An installed web app can't be a Windows preview handler. That needs a native COM add-in: see ROADMAP.
+
+## Test files and known-good values
+
+| File | Expect |
+|---|---|
+| Cup Maker lid 200 × 90 with title (Bambu, 2 parts) | 96.80 × 206.80 × 7.70 mm, grey body plus blue inlay, about 55.7 g |
+| CupSystem_FullSet_42Cups.3mf (42 objects via components) | 236.28 × 246.67 × 14.70 mm, about 193.7 g |
+| cup_3x1.stl | 22.87 × 83.48 × 14.70 mm |
+| Mixed: STL, Bambu base and plain plate 3MF | 3 files side by side, no errors |
+
+## Release steps
+
+1. Edit `src/app.html`.
+2. Run `python tools/build.py`.
+3. Bump `VERSION` in `sw.js`.
+4. Test locally: open `index.html` in a browser and load the test files.
+5. Commit and push to `main`. Pages redeploys in about a minute, and installed apps update next time they open online.

@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Model Viewer — STL &amp; 3MF</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#1d9e75">
+<link rel="icon" href="icons/icon-192.png">
+<style>
+:root{--bg:#f4f3ef;--panel:#fff;--ink:#22221f;--mute:#6b6a64;--line:#dddbd2;--acc:#1d9e75;--err:#c0392b}
+@media (prefers-color-scheme:dark){:root{--bg:#1c1c1a;--panel:#262624;--ink:#ecebe6;--mute:#a3a29b;--line:#3a3a36}}
+*{box-sizing:border-box}html,body{height:100%}body{margin:0;font:14px/1.45 system-ui,-apple-system,Segoe UI,sans-serif;background:var(--bg);color:var(--ink);display:flex}
+#v{flex:1;position:relative;min-width:0}#v canvas{display:block}
+#stat{position:absolute;left:14px;top:12px;font-size:13px;color:var(--mute);pointer-events:none}
+#drop{position:absolute;inset:16px;border:2px dashed var(--line);border-radius:14px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;color:var(--mute);text-align:center;pointer-events:none}
+#drop b{color:var(--ink);font-size:17px;font-weight:600}
+body.dragging #drop{display:flex!important;border-color:var(--acc);background:rgba(29,158,117,.08)}
+aside{width:310px;background:var(--panel);border-left:1px solid var(--line);padding:16px 18px;overflow:auto;display:flex;flex-direction:column}
+h1{font-size:16px;font-weight:600;margin:0}.sub{color:var(--mute);font-size:12px;margin:2px 0 0}
+h2{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--mute);margin:18px 0 8px;font-weight:600}
+button{font:inherit;padding:7px 8px;border:1px solid var(--line);background:transparent;color:var(--ink);border-radius:7px;cursor:pointer}
+button:hover{border-color:var(--acc)}button.on{background:var(--acc);color:#fff;border-color:var(--acc)}
+.pri{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:600}
+.g{display:grid;gap:6px}.g2{grid-template-columns:1fr 1fr}.g3{grid-template-columns:1fr 1fr 1fr}
+label.row{display:flex;align-items:center;gap:8px;margin:5px 0;cursor:pointer;font-size:13px}
+input[type=range]{width:100%;accent-color:var(--acc)}
+table{width:100%;border-collapse:collapse;font-size:12.5px}td{padding:3px 0;border-bottom:1px solid var(--line)}td:last-child{text-align:right;color:var(--mute)}
+#parts{font-size:13px}
+.file{margin:8px 0 2px;font-weight:600;font-size:12.5px;display:flex;justify-content:space-between;gap:6px;align-items:center}
+.file span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.file button{padding:1px 7px;font-size:11px}
+.part{display:flex;align-items:center;gap:7px;padding:2px 0 2px 4px}
+.part input[type=color]{width:18px;height:18px;border:0;padding:0;background:none;cursor:pointer}
+.part .n{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.part .t{color:var(--mute);font-size:11.5px}
+#err div{font-size:12.5px;margin:6px 0;padding:6px 8px;border-radius:6px;background:rgba(192,57,43,.12);color:var(--err)}
+.foot{margin-top:auto;padding-top:14px;color:var(--mute);font-size:11.5px}
+@media (max-width:760px){body{flex-direction:column}aside{width:100%;height:50vh;border-left:0;border-top:1px solid var(--line)}}
+</style></head><body>
+<div id="v"><div id="drop"><b>Drop STL or 3MF files here</b><span>or use Open files. Nothing is uploaded; files stay on this computer.</span></div><div id="stat"></div></div>
+<aside>
+<h1>Model Viewer</h1><p class="sub">STL and 3MF, including Bambu Studio multi-colour projects</p>
+<div class="g g2" style="margin-top:12px"><button class="pri" id="open">Open files…</button><button id="clear">Clear</button></div>
+<input type="file" id="fi" accept=".stl,.3mf" multiple hidden>
+<div id="err"></div>
+<h2>Views</h2>
+<div class="g g3"><button data-v="iso">Iso</button><button data-v="top">Top</button><button data-v="front">Front</button>
+<button data-v="right">Right</button><button data-v="bottom">Bottom</button><button data-v="fit">Fit</button></div>
+<h2>Display</h2>
+<label class="row"><input type="checkbox" id="wire">Wireframe</label>
+<label class="row"><input type="checkbox" id="bed" checked>Show 256 mm print bed</label>
+<label class="row"><input type="checkbox" id="spread" checked>Place separate files side by side</label>
+<label style="font-size:12px;color:var(--mute)">Explode parts<input type="range" id="ex" min="0" max="100" value="0"></label>
+<h2>Size</h2><table id="info"><tr><td>Nothing loaded</td><td></td></tr></table>
+<h2>Parts</h2><div id="parts"><p class="sub">Parts appear here with show/hide and colour.</p></div>
+<div class="foot">Drag to rotate · scroll to zoom · right-drag to pan · <b>F</b> fit · <b>W</b> wireframe<br>Volume and weight assume solid PLA (1.24 g/cm³); real prints with infill weigh less.</div>
+</aside>
+<script>/*__THREE__*/</script>
+<script>/*__ORBIT__*/</script>
+<script>/*__STL__*/</script>
+<script>
+// ================= viewer =================
+const $=id=>document.getElementById(id);
+const dark=matchMedia('(prefers-color-scheme: dark)').matches,wrap=$('v');
+const R=new THREE.WebGLRenderer({antialias:true});R.setPixelRatio(devicePixelRatio);R.setClearColor(dark?0x1c1c1a:0xf4f3ef);wrap.appendChild(R.domElement);
+const scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(35,1,0.1,20000);cam.up.set(0,0,1);
+const ctl=new THREE.OrbitControls(cam,R.domElement);ctl.enableDamping=true;
+scene.add(new THREE.HemisphereLight(0xffffff,0x606058,0.75));
+const L1=new THREE.DirectionalLight(0xffffff,0.6);L1.position.set(1,-1.4,2);scene.add(L1);
+const L2=new THREE.DirectionalLight(0xffffff,0.25);L2.position.set(-1.5,1,-1);scene.add(L2);
+const world=new THREE.Group();scene.add(world);
+const bedGrp=new THREE.Group();scene.add(bedGrp);
+(function makeBed(){const s=256,g=new THREE.PlaneGeometry(s,s),m=new THREE.Mesh(g,new THREE.MeshStandardMaterial({color:dark?0x2e2e2b:0xdddbd3,roughness:.95}));m.position.z=-0.3;bedGrp.add(m);
+ const pts=[];for(let i=0;i<=s;i+=16){pts.push(i-s/2,-s/2,0, i-s/2,s/2,0, -s/2,i-s/2,0, s/2,i-s/2,0);}
+ const lg=new THREE.BufferGeometry();lg.setAttribute('position',new THREE.Float32BufferAttribute(pts,3));
+ const ln=new THREE.LineSegments(lg,new THREE.LineBasicMaterial({color:dark?0x45453f:0xc6c4bb}));ln.position.z=-0.15;bedGrp.add(ln);})();
+const PALETTE=['#9a9a96','#3fbf5f','#4f86e0','#e8933a','#9a6fd6','#d65f6f','#2fb5b5','#c9b23a'];
+let files=[];// {name, objects:[{name, parts:[{name, geo, color, mesh, tri, vol}], group}], group}
+function size(){const w=wrap.clientWidth,h=wrap.clientHeight;R.setSize(w,h);cam.aspect=w/h;cam.updateProjectionMatrix();}
+addEventListener('resize',size);size();
+(function loop(){ctl.update();bedGrp.visible=$('bed').checked&&cam.position.z>bedGrp.position.z+0.5;R.render(scene,cam);requestAnimationFrame(loop);})();
+
+// ---------- zip ----------
+async function inflate(u8){if(typeof DecompressionStream==='undefined')throw new Error('This browser cannot unzip 3MF files (needs Chrome, Edge, Firefox or Safari from 2023 on).');
+ return new Uint8Array(await new Response(new Blob([u8]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer());}
+async function unzip(buf){const u=new Uint8Array(buf),dv=new DataView(buf);let e=-1;
+ for(let i=u.length-22;i>=Math.max(0,u.length-70000);i--)if(dv.getUint32(i,true)===0x06054b50){e=i;break;}
+ if(e<0)throw new Error('Not a valid 3MF (zip) file.');
+ const n=dv.getUint16(e+10,true);let p=dv.getUint32(e+16,true);const out={},dec=new TextDecoder();
+ for(let k=0;k<n;k++){if(dv.getUint32(p,true)!==0x02014b50)break;
+  const method=dv.getUint16(p+10,true),csize=dv.getUint32(p+20,true),nl=dv.getUint16(p+28,true),xl=dv.getUint16(p+30,true),cl=dv.getUint16(p+32,true),lo=dv.getUint32(p+42,true);
+  const name=dec.decode(u.subarray(p+46,p+46+nl));p+=46+nl+xl+cl;
+  const lnl=dv.getUint16(lo+26,true),lxl=dv.getUint16(lo+28,true),start=lo+30+lnl+lxl;
+  out[name]={method,data:u.subarray(start,start+csize)};}
+ return {names:Object.keys(out),async get(name){const f=out[name]||out[name.replace(/^\//,'')];if(!f)return null;return f.method===0?f.data:await inflate(f.data);}};}
+
+// ---------- 3MF ----------
+function mat4From3mf(s){if(!s)return new THREE.Matrix4();const a=s.trim().split(/\s+/).map(Number);// row-vector 4x3 -> column-major Matrix4
+ const m=new THREE.Matrix4();m.set(a[0],a[3],a[6],a[9], a[1],a[4],a[7],a[10], a[2],a[5],a[8],a[11], 0,0,0,1);return m;}
+function parseMesh(meshEl){const vs=meshEl.getElementsByTagName('vertex'),ts=meshEl.getElementsByTagName('triangle');
+ const v=new Float32Array(vs.length*3);for(let i=0;i<vs.length;i++){const e=vs[i];v[3*i]=+e.getAttribute('x');v[3*i+1]=+e.getAttribute('y');v[3*i+2]=+e.getAttribute('z');}
+ const f=new Uint32Array(ts.length*3);for(let i=0;i<ts.length;i++){const e=ts[i];f[3*i]=+e.getAttribute('v1');f[3*i+1]=+e.getAttribute('v2');f[3*i+2]=+e.getAttribute('v3');}
+ return {v,f};}
+async function load3MF(name,buf){const z=await unzip(buf),dec=new TextDecoder(),xml=t=>new DOMParser().parseFromString(t,'application/xml');
+ // root model path from rels
+ let root='3D/3dmodel.model';const rels=await z.get('_rels/.rels');
+ if(rels){const r=[...xml(dec.decode(rels)).getElementsByTagName('Relationship')].find(e=>/3dmodel$/.test(e.getAttribute('Type')||''));if(r)root=r.getAttribute('Target').replace(/^\//,'');}
+ const docs={};async function doc(path){path=path.replace(/^\//,'');if(!(path in docs)){const d=await z.get(path);docs[path]=d?xml(dec.decode(d)):null;}return docs[path];}
+ const rootDoc=await doc(root);if(!rootDoc)throw new Error('3MF has no model inside.');
+ // colours: Bambu project settings + model settings
+ let fil=[];const ps=await z.get('Metadata/project_settings.config');
+ if(ps){try{const j=JSON.parse(dec.decode(ps));if(Array.isArray(j.filament_colour))fil=j.filament_colour;}catch(e){}}
+ const ext={};// objectId -> {ext, parts:{partId:ext}, name, partNames}
+ const msb=await z.get('Metadata/model_settings.config');
+ if(msb){const md=xml(dec.decode(msb));for(const o of md.getElementsByTagName('object')){const id=o.getAttribute('id'),rec={parts:{},partNames:{}};
+  for(const m of o.children)if(m.tagName==='metadata'){if(m.getAttribute('key')==='extruder')rec.ext=+m.getAttribute('value');if(m.getAttribute('key')==='name')rec.name=m.getAttribute('value');}
+  for(const p of o.getElementsByTagName('part')){const pid=p.getAttribute('id');for(const m of p.getElementsByTagName('metadata')){if(m.getAttribute('key')==='extruder')rec.parts[pid]=+m.getAttribute('value');if(m.getAttribute('key')==='name')rec.partNames[pid]=m.getAttribute('value');}}
+  ext[id]=rec;}}
+ // generic base materials colours
+ const bm={};for(const g of rootDoc.getElementsByTagName('basematerials')){const id=g.getAttribute('id');bm[id]=[...g.getElementsByTagName('base')].map(b=>b.getAttribute('displaycolor'));}
+ const fileCol=PALETTE[(files.length+1)%PALETTE.length];const colOf=(e,i)=>{if(e&&fil[e-1])return fil[e-1].slice(0,7);if(e)return PALETTE[(e-1)%PALETTE.length];return fileCol;};
+ async function findObject(path,id){const d=await doc(path);if(!d)return null;for(const o of d.getElementsByTagName('object'))if(o.getAttribute('id')===id)return {o,path};return null;}
+ const objects=[];const items=rootDoc.getElementsByTagName('item');let partIdx=0;
+ for(const it of items){if(it.getAttribute('printable')==='0')continue;const oid=it.getAttribute('objectid');const T=mat4From3mf(it.getAttribute('transform'));
+  const top=await findObject(root,oid);if(!top)continue;const rec=ext[oid]||{};
+  const obj={name:rec.name||top.o.getAttribute('name')||('Object '+oid),parts:[]};
+  async function walk(o,path,M,depth,compId){const meshEl=[...o.o.children].find(c=>c.tagName==='mesh');
+   if(meshEl){const {v,f}=parseMesh(meshEl);const g=new THREE.BufferGeometry();const p=new Float32Array(f.length*3);
+    for(let i=0;i<f.length;i++){p[3*i]=v[3*f[i]];p[3*i+1]=v[3*f[i]+1];p[3*i+2]=v[3*f[i]+2];}
+    g.setAttribute('position',new THREE.BufferAttribute(p,3));g.applyMatrix4(M);
+    let e=rec.ext;if(compId&&rec.parts[compId])e=rec.parts[compId];
+    let col=colOf(e,partIdx);const pid=o.o.getAttribute('pid');if(!e&&pid&&bm[pid]){const c=bm[pid][+(o.o.getAttribute('pindex')||0)];if(c)col=c.slice(0,7);}
+    obj.parts.push({name:(compId&&rec.partNames[compId])||o.o.getAttribute('name')||('Part '+(obj.parts.length+1)),geo:g,color:col});partIdx++;return;}
+   const comps=[...o.o.getElementsByTagName('component')];
+   for(const c of comps){const cp=c.getAttributeNS('http://schemas.microsoft.com/3dmanufacturing/production/2015/06','path')||c.getAttribute('p:path')||path;
+    const child=await findObject(cp,c.getAttribute('objectid'));if(!child||depth>8)continue;
+    const CM=new THREE.Matrix4().multiplyMatrices(M,mat4From3mf(c.getAttribute('transform')));
+    await walk(child,cp,CM,depth+1,depth===0?c.getAttribute('objectid'):compId);}}
+  await walk(top,root,T,0,null);if(obj.parts.length)objects.push(obj);}
+ if(!objects.length)throw new Error('No printable objects found in this 3MF.');
+ return {name,objects};}
+function loadSTL(name,buf){const g=new THREE.STLLoader().parse(buf);return {name,objects:[{name:name.replace(/\.stl$/i,''),parts:[{name:'Mesh',geo:g,color:PALETTE[(files.length+1)%PALETTE.length]}]}]};}
+
+// ---------- scene building ----------
+function volumeOf(g){const p=g.attributes.position.array;let v=0;for(let i=0;i<p.length;i+=9){v+=(p[i]*(p[i+4]*p[i+8]-p[i+5]*p[i+7])-p[i+1]*(p[i+3]*p[i+8]-p[i+5]*p[i+6])+p[i+2]*(p[i+3]*p[i+7]-p[i+4]*p[i+6]))/6;}return Math.abs(v);}
+function addFile(fl){fl.group=new THREE.Group();world.add(fl.group);
+ for(const o of fl.objects){o.group=new THREE.Group();fl.group.add(o.group);
+  for(const p of o.parts){p.geo.computeVertexNormals();p.geo.computeBoundingBox();p.tri=p.geo.attributes.position.count/3;p.vol=volumeOf(p.geo);
+   p.mat=new THREE.MeshStandardMaterial({color:p.color,roughness:.65,metalness:0,side:THREE.DoubleSide});p.mesh=new THREE.Mesh(p.geo,p.mat);
+   p.home=p.geo.boundingBox.getCenter(new THREE.Vector3());o.group.add(p.mesh);}}
+ files.push(fl);}
+function layout(){// side-by-side placement of separate files
+ let x=0;const gap=10;
+ files.forEach((fl,i)=>{fl.group.position.set(0,0,0);fl.group.updateMatrixWorld(true);
+  if(!$('spread').checked||files.length<2)return;const b=new THREE.Box3().setFromObject(fl.group);
+  if(i===0){x=b.max.x+gap;return;}fl.group.position.x=x-b.min.x;x+=b.max.x-b.min.x+gap;});
+ explode();placeBed();}
+function placeBed(){const b=bounds();if(!b){bedGrp.position.set(0,0,0);return;}const c=b.getCenter(new THREE.Vector3());bedGrp.position.set(c.x,c.y,b.min.z);}
+function explode(){const f=+$('ex').value/100;
+ for(const fl of files){const all=new THREE.Box3();fl.objects.forEach(o=>o.parts.forEach(p=>all.union(p.geo.boundingBox)));const c=all.getCenter(new THREE.Vector3()),s=all.getSize(new THREE.Vector3()).length();
+  const parts=fl.objects.flatMap(o=>o.parts);
+  parts.forEach((p,i)=>{let d=p.home.clone().sub(c);if(d.length()<1e-6)d.set(0,0,1).multiplyScalar(i);// stacked parts: lift
+   if(parts.length>1&&d.length()<s*0.02)d=new THREE.Vector3(0,0,(i+1)*s*0.05);
+   p.mesh.position.copy(d.multiplyScalar(f*1.2));});}
+ info();}
+function bounds(){world.updateMatrixWorld(true);const b=new THREE.Box3();let any=false;for(const fl of files)for(const o of fl.objects)for(const p of o.parts)if(p.mesh.visible){b.expandByObject(p.mesh);any=true;}return any?b:null;}
+function info(){const b=bounds();if(!b){$('info').innerHTML='<tr><td>Nothing loaded</td><td></td></tr>';return;}
+ const s=b.getSize(new THREE.Vector3());let tri=0,vol=0;for(const fl of files)for(const o of fl.objects)for(const p of o.parts)if(p.mesh.visible){tri+=p.tri;vol+=p.vol;}
+ $('info').innerHTML=[['Width (X)',s.x.toFixed(2)+' mm'],['Depth (Y)',s.y.toFixed(2)+' mm'],['Height (Z)',s.z.toFixed(2)+' mm'],['Triangles',tri.toLocaleString()],
+  ['Volume',(vol/1000).toFixed(2)+' cm³'],['Solid PLA weight','≈ '+(vol/1000*1.24).toFixed(1)+' g']].map(([a,c])=>`<tr><td>${a}</td><td>${c}</td></tr>`).join('');}
+const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function partsList(){const el=$('parts');if(!files.length){el.innerHTML='<p class="sub">Parts appear here with show/hide and colour.</p>';return;}el.innerHTML='';
+ files.forEach((fl,fi)=>{const h=document.createElement('div');h.className='file';h.innerHTML=`<span title="${esc(fl.name)}">${esc(fl.name)}</span>`;
+  const rm=document.createElement('button');rm.textContent='Remove';rm.onclick=()=>{world.remove(fl.group);fl.objects.forEach(o=>o.parts.forEach(p=>{p.geo.dispose();p.mat.dispose();}));files.splice(fi,1);layout();partsList();fit();};h.appendChild(rm);el.appendChild(h);
+  const many=fl.objects.length>40;
+  fl.objects.forEach(o=>o.parts.forEach(p=>{const r=document.createElement('label');r.className='part';
+   const cb=document.createElement('input');cb.type='checkbox';cb.checked=p.mesh.visible;cb.onchange=()=>{p.mesh.visible=cb.checked;info();};
+   const cc=document.createElement('input');cc.type='color';cc.value=p.color;cc.oninput=()=>{p.mat.color.set(cc.value);};
+   const n=document.createElement('span');n.className='n';n.textContent=o.parts.length>1?`${o.name} · ${p.name}`:o.name;n.title=n.textContent;
+   const t=document.createElement('span');t.className='t';t.textContent=(p.tri/1000).toFixed(p.tri<10000?1:0)+'k';
+   r.append(cb,cc,n,t);el.appendChild(r);}));});}
+function setWire(){const w=$('wire').checked;for(const fl of files)for(const o of fl.objects)for(const p of o.parts)p.mat.wireframe=w;}
+const VIEWS={iso:[1,-1.35,1.05],top:[0,-0.0001,1.7],front:[0,-1.7,0.25],right:[1.7,0,0.25],bottom:[0,-0.0001,-1.7]};let curV='iso';
+function setView(k){if(k!=='fit')curV=k;const b=bounds()||new THREE.Box3(new THREE.Vector3(-128,-128,0),new THREE.Vector3(128,128,20));
+ const c=b.getCenter(new THREE.Vector3()),r=Math.max(b.getSize(new THREE.Vector3()).length()/2,5),d=r/Math.sin(THREE.MathUtils.degToRad(cam.fov/2))*0.9;
+ const v=new THREE.Vector3(...VIEWS[curV]).normalize();cam.position.copy(c).addScaledVector(v,d*Math.max(1,1/cam.aspect));cam.near=d/500;cam.far=d*50;cam.updateProjectionMatrix();ctl.target.copy(c);
+ document.querySelectorAll('[data-v]').forEach(b=>b.classList.toggle('on',b.dataset.v===curV));}
+const fit=()=>setView('fit');
+function status(){const n=files.reduce((t,f)=>t+f.objects.reduce((u,o)=>u+o.parts.length,0),0);
+ $('stat').textContent=files.length?`${files.length} file${files.length>1?'s':''} · ${n} part${n!==1?'s':''}`:'';$('drop').style.display=files.length?'none':'flex';}
+async function openFiles(list){$('err').innerHTML='';const errs=[];
+ for(const file of list){try{const buf=await file.arrayBuffer();const nm=file.name;let fl;
+   if(/\.3mf$/i.test(nm))fl=await load3MF(nm,buf);else if(/\.stl$/i.test(nm))fl=loadSTL(nm,buf);else{errs.push(`${nm}: only .stl and .3mf files are supported.`);continue;}
+   addFile(fl);}catch(e){console.error(e);errs.push(`${file.name}: ${e.message||e}`);}}
+ $('err').innerHTML=errs.map(e=>`<div>${esc(e)}</div>`).join('');
+ setWire();layout();partsList();status();setView(curV);}
+// ---------- events ----------
+$('open').onclick=()=>$('fi').click();$('fi').onchange=e=>{openFiles([...e.target.files]);e.target.value='';};
+$('clear').onclick=()=>{for(const fl of files){world.remove(fl.group);fl.objects.forEach(o=>o.parts.forEach(p=>{p.geo.dispose();p.mat.dispose();}));}files=[];partsList();info();status();$('err').innerHTML='';};
+document.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>setView(b.dataset.v));
+$('wire').onchange=setWire;$('bed').onchange=()=>{};$('spread').onchange=()=>{layout();fit();};$('ex').oninput=explode;
+let dragN=0;addEventListener('dragenter',e=>{e.preventDefault();dragN++;document.body.classList.add('dragging');});
+addEventListener('dragleave',e=>{dragN--;if(dragN<=0){dragN=0;document.body.classList.remove('dragging');}});
+addEventListener('dragover',e=>e.preventDefault());
+addEventListener('drop',e=>{e.preventDefault();dragN=0;document.body.classList.remove('dragging');if(e.dataTransfer.files.length)openFiles([...e.dataTransfer.files]);});
+addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;if(e.key==='f'||e.key==='F')fit();if(e.key==='w'||e.key==='W'){$('wire').checked=!$('wire').checked;setWire();}});
+// opened from Explorer ("Open with" on the installed app)
+if('launchQueue' in window){launchQueue.setConsumer(async p=>{if(p.files&&p.files.length){const fs=[];for(const h of p.files)fs.push(await h.getFile());openFiles(fs);}});}
+// offline support when hosted (GitHub Pages)
+if('serviceWorker' in navigator&&location.protocol==='https:'&&!/claude/.test(location.hostname)){navigator.serviceWorker.register('sw.js').catch(()=>{});}
+status();setView('iso');
+</script></body></html>
