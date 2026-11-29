@@ -1,3 +1,48 @@
-# model-viewer
-3D viewer for .STL and .3MF files
-Built by Claude
+# Model Viewer — STL & 3MF
+
+A small 3D viewer for 3D-printing files. Drop in `.stl` or `.3mf` files (including Bambu Studio projects with several parts and colours) and rotate, zoom, hide parts and check sizes.
+
+- Works offline: everything, including the 3D library, is inside `index.html`.
+- Files never leave your computer. Nothing is uploaded.
+- Installable as a desktop app from Edge or Chrome, and shows up under **Open with** for `.stl` and `.3mf` files.
+
+## Features
+
+- Open files with drag-and-drop or **Open files…** (several at once)
+- Bambu 3MF: multi-part objects, filament colours from the project, part names
+- Plain 3MF (Cup Maker plates, other slicers) and binary or ASCII STL
+- Views: Iso, Top, Front, Right, Bottom, Fit (**F** key)
+- Show/hide and recolour each part, wireframe (**W** key), explode slider
+- Size readout: width × depth × height, triangle count, volume and solid-PLA weight
+- Separate files placed side by side; 256 mm print bed for scale
+
+## Put it on GitHub Pages (free hosting)
+
+1. In **GitHub Desktop**: *File → Add local repository…* and choose this `model-viewer` folder. When it says it isn't a repository yet, choose **create a repository** here, then **Publish repository**. Untick **Keep this code private**: free GitHub Pages needs a public repo.
+2. On github.com open the repo → **Settings → Pages** → *Source: Deploy from a branch* → Branch **main**, folder **/ (root)** → **Save**.
+3. After a minute the viewer is live at `https://dkrist.github.io/model-viewer/`.
+
+## Install it on a laptop
+
+1. Open the GitHub Pages address in **Microsoft Edge** or **Google Chrome**.
+2. Click the **Install** icon in the address bar (a screen with a down arrow; in Edge it may say **App available**). Or use the browser menu → **Apps → Install this site as an app**.
+3. It now has its own window, a Start menu entry, and works without internet.
+
+### Open STL / 3MF files from Explorer
+
+Right-click a `.stl` or `.3mf` → **Open with → Choose another app** → **Model Viewer**. The first time, the app asks permission to open the file; allow it. Bambu Studio stays your default for double-clicking unless you change it.
+
+## Updating
+
+Edit or replace `index.html`, change `VERSION` in `sw.js` (for example `model-viewer-v2`), then commit and push. Installed copies update the next time they open while online.
+
+## Files
+
+| File | Purpose |
+|---|---|
+| `index.html` | The whole viewer (three.js r128 is included in the file) |
+| `manifest.webmanifest` | App name, icons, and the `.stl` / `.3mf` file handlers |
+| `sw.js` | Offline cache |
+| `icons/` | App icons |
+
+Built with [three.js](https://threejs.org) (MIT licence).
