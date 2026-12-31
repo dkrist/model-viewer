@@ -43,7 +43,7 @@ Right-click a `.stl` or `.3mf` → **Open with → Choose another app** → **Mo
 
 ## Updating
 
-Edit or replace `index.html`, change `VERSION` in `sw.js` (for example `model-viewer-v2`), then commit and push. Installed copies update the next time they open while online.
+Edit `src/app.html`, raise `VERSION` in `sw.js` (for example to `model-viewer-v8`), run `python tools/build.py`, then commit and push. **Help** shows the version and release time. Installed copies update the next time they open while online.
 
 ## Editing
 

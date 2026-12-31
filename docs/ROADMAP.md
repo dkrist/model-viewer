@@ -22,6 +22,11 @@
 
 - Help button with a short guide, and a printable PDF guide
 
+## Done (v7, Dec 2026)
+
+- Version, release date and time in Help
+- Corrected install steps for Chrome, and for copies opened from disk
+
 ## Next: Windows Explorer preview-pane add-in (planned, not started)
 
 **Goal:** select an `.stl` or `.3mf` in File Explorer and see a rotatable 3D preview in the preview pane (Alt+P), with Bambu filament colours. That's what Microsoft's 3D Viewer used to do before it was retired.

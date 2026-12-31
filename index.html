@@ -52,7 +52,7 @@ input[type=color]::-moz-color-swatch{border:0}
 /* Install button and its steps: both stay hidden when the page is already running as the installed app */
 #install{width:100%;margin-top:6px}#install[hidden],#installBox[hidden]{display:none}
 #installBox{margin-top:8px;padding:10px 12px;border:1px solid var(--line);border-radius:7px;font-size:13px}
-#installBox ol{margin:6px 0;padding-left:20px}#installBox p{margin:6px 0 0;color:var(--mute);font-size:12px}
+#installBox ol{margin:6px 0;padding-left:20px}#installBox p{margin:6px 0 0;color:var(--mute);font-size:12px}#installBox a{color:var(--acc);overflow-wrap:anywhere}
 /* Help: a small button beside the app name opens a guide window. ::backdrop is the dimmed area behind it. */
 .head{display:flex;align-items:center;justify-content:space-between;gap:8px}.head button{padding:4px 12px;font-size:13px}
 #help{width:min(660px,calc(100vw - 32px));max-height:calc(100vh - 48px);padding:0;border:1px solid var(--line);border-radius:12px;background:var(--panel);color:var(--ink);overflow:auto}
@@ -136,6 +136,13 @@ input[type=color]::-moz-color-swatch{border:0}
 <p>If you're asked whether Model Viewer may open the file, click <b>Allow</b>. To keep your slicer as the default, skip this. You can still right-click a file and use <b>Open with</b>.</p>
 <h2>Your files stay private</h2>
 <p>Files open on this computer only. Nothing is uploaded, and your original files are never changed.</p>
+<!-- About: the version and release time are filled in by the script, from the values tools/build.py puts there -->
+<h2>About this version</h2>
+<table>
+<tr><td>Version</td><td id="aboutVersion"></td></tr>
+<tr><td>Released</td><td id="aboutReleased"></td></tr>
+<tr><td>Running as</td><td id="aboutRunning"></td></tr>
+</table>
 </div>
 </dialog>
 <script>/* three.js r128 (MIT) */
@@ -1834,6 +1841,14 @@ $('helpBtn').onclick=openHelp;$('helpClose').onclick=()=>$('help').close();
 $('help').onclick=e=>{if(e.target===$('help'))$('help').close();};
 // opened from Explorer ("Open with" on the installed app)
 if('launchQueue' in window){launchQueue.setConsumer(async p=>{if(p.files&&p.files.length){const fs=[];for(const h of p.files)fs.push(await h.getFile());openFiles(fs);}});}
+// ---------- version ----------
+// tools/build.py replaces both values: the version comes from sw.js, and the release time is when the page was built
+const APP_VERSION='7',RELEASED='2026-12-31T18:32:59Z';
+$('aboutVersion').textContent=APP_VERSION;
+// Show the release time in the reader's own time zone, for example "December 31, 2026 at 1:45 PM EST"
+$('aboutReleased').textContent=new Date(RELEASED).toLocaleString('en-US',{year:'numeric',month:'long',day:'numeric',hour:'numeric',minute:'2-digit',timeZoneName:'short'});
+// Say how this copy is running, because only the installed app and the website update themselves
+function updateRunning(){$('aboutRunning').textContent=asApp.matches?'Installed app':fromDisk?"File on this computer (doesn't update itself)":'Web page in the browser';}
 // ---------- install button ----------
 // Chrome and Edge (Windows and Mac) hand us an install event, which lets our button open their install window.
 // Safari and Firefox don't, so there the button shows the steps for that browser instead.
@@ -1846,26 +1861,31 @@ let installEvent=null;// the browser's saved install event; each one can only be
 const findIt=isMac?'Spotlight or your Applications folder':isWin?'the Start menu':'your apps menu';
 const openWith=isMac?'In Finder, right-click an .stl or .3mf file, then choose Open With > Model Viewer.':'Right-click an .stl or .3mf file, then choose Open with > Model Viewer.';
 // Pick the steps for this browser. Edge must be checked before Chrome, because Edge's name also contains "Chrome".
+// FIX 2026-12-31: a copy opened from disk can't be installed by any browser, so send people to the live site instead of listing menus
+const LIVE='https://dkrist.github.io/model-viewer/';
+const fromDisk=location.protocol==='file:';
 function installHelp(){
- const already=`Already installed? Open it from ${findIt}.`;
- if(/Edg\//.test(UA))return{title:'Install with Edge',steps:['Open the … menu at the top right.','Choose More tools > Apps > Install this site as an app.','Click Install.'],note:already};
+ if(fromDisk)return{title:'This copy is a file on your computer',steps:['Open the live site with the link below.','Click Install app there.'],note:"Browsers can only install apps from a website.",link:LIVE};
+ const already=`Already installed? Open it from ${findIt}. If the menu has no install choice, you may be in a private window, or your work or school may block installs.`;
+ if(/Edg\//.test(UA))return{title:'Install with Edge',steps:['Open the … menu at the top right.','Choose More tools > Apps > Install Model Viewer (or Install this site as an app).','Click Install.'],note:already};
  if(/Firefox\//.test(UA))return isMac?{title:"Firefox on a Mac can't install apps",steps:['Open this page in Safari, Chrome or Edge.','Click Install app there.'],note:'You can also keep using this page without installing.'}
   :{title:isWin?'Install with Edge':'Install with Chrome or Edge',steps:[`Open this page in ${isWin?'Microsoft Edge, which comes with Windows':'Chrome or Edge'}.`,'Click Install app there.'],note:"Apps installed from Firefox can't open .stl and .3mf files from a right-click."};
- if(/Chrome\//.test(UA))return{title:'Install with Chrome',steps:['Open the ⋮ menu at the top right.','Choose Cast, save, and share > Install page as app.','Click Install.'],note:already};
+ // FIX 2026-12-31: Chrome names the app in its menu (Install Model Viewer), not "Install page as app"
+ if(/Chrome\//.test(UA))return{title:'Install with Chrome',steps:['Open the ⋮ menu at the top right.','Choose Cast, save, and share > Install Model Viewer.','Click Install.'],note:already};
  return{title:'Install with Safari',steps:['In the menu bar, choose File > Add to Dock.','Click Add.'],note:"Needs macOS Sonoma 14 or later. In the Safari version, open files from inside the app. To open them from Finder, install with Chrome or Edge instead."};}
-// Fill the box under the button with a title, optional numbered steps and a note
-function showInstallBox({title,steps=[],note}){const box=$('installBox');
- box.innerHTML=`<b>${esc(title)}</b>${steps.length?`<ol>${steps.map(s=>`<li>${esc(s)}</li>`).join('')}</ol>`:''}<p>${esc(note)}</p>`;box.hidden=false;}
+// Fill the box under the button with a title, optional numbered steps, a note and an optional link
+function showInstallBox({title,steps=[],note,link}){const box=$('installBox');
+ box.innerHTML=`<b>${esc(title)}</b>${steps.length?`<ol>${steps.map(s=>`<li>${esc(s)}</li>`).join('')}</ol>`:''}<p>${esc(note)}</p>${link?`<p><a href="${esc(link)}">${esc(link)}</a></p>`:''}`;box.hidden=false;}
 // Show the button on computers, and on phones only if the browser offers an install. Never inside the installed app.
 function updateInstall(){const computer=isMac||isWin||(/Linux/.test(UA)&&!/Android/.test(UA));
  $('install').hidden=asApp.matches||!(computer||installEvent);}
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEvent=e;$('installBox').hidden=true;updateInstall();});
 addEventListener('appinstalled',()=>{installEvent=null;$('install').hidden=true;showInstallBox({title:'Model Viewer is installed',note:`Open it from ${findIt}. ${openWith}`});});
-asApp.addEventListener('change',updateInstall);
+asApp.addEventListener('change',()=>{updateInstall();updateRunning();});
 $('install').onclick=async()=>{
  if(installEvent){const e=installEvent;installEvent=null;await e.prompt();return;}
  if($('installBox').hidden)showInstallBox(installHelp());else $('installBox').hidden=true;};// a second click closes the steps
-updateInstall();
+updateInstall();updateRunning();
 // offline support when hosted (GitHub Pages)
 if('serviceWorker' in navigator&&location.protocol==='https:'&&!/claude/.test(location.hostname)){navigator.serviceWorker.register('sw.js').catch(()=>{});}
 updateSection();partsList();status();setView('iso');

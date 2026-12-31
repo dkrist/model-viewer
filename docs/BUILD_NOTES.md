@@ -63,6 +63,8 @@ Live: https://dkrist.github.io/model-viewer/ · Repo: https://github.com/dkrist/
   - The running heads and page numbers are CSS `@page` margin boxes, which need Edge or Chrome 131 or later.
   - The page numbers in the contents list are typed in by hand, because the browser can't fill them in. Check them after each build.
   - The pictures show a made-up sample box, not a real project.
+- **Version info:** the end of Help shows the version, release time and how the copy is running. `tools/build.py` fills in the first two.
+- **Local copies can't be installed.** Browsers only install from a website, so on `file:` the button links to the live site.
 - **Service worker:** registered only on https and not inside claude.ai.
 
 ## Decisions and lessons
@@ -88,8 +90,8 @@ Live: https://dkrist.github.io/model-viewer/ · Repo: https://github.com/dkrist/
 ## Release steps
 
 1. Edit `src/app.html`.
-2. Run `python tools/build.py`.
+2. Bump `VERSION` in `sw.js`.
+3. Run `python tools/build.py`. It puts that version and the current time in Help, so do this last, just before publishing.
    If the guide changed, also run `python tools/build_guide.py`.
-3. Bump `VERSION` in `sw.js`.
 4. Test locally: open `index.html` in a browser and load the test files.
 5. Commit and push to `main`. Pages redeploys in about a minute, and installed apps update next time they open online.
