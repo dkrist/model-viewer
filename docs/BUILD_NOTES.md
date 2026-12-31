@@ -44,6 +44,13 @@ Live: https://dkrist.github.io/model-viewer/ · Repo: https://github.com/dkrist/
   - `.stl` files open in the saved color; `.3mf` files keep their own until a model color is picked.
   - Recoloring one part from the parts list isn't saved.
   - Reset restores each part's `original` color and forgets the saved one.
+- **Section view:** `updateSection` gives each part its own clipping plane and applies all the settings.
+  - The position is measured on the assembled model, then each plane moves with its part, so Explode doesn't change the cut.
+  - Files placed side by side are each measured from their own low side, so every file is cut. With side by side off, all files share one position.
+  - Cut faces are filled with a stencil count (back faces minus front faces) for each part. Models with holes in the surface can show gaps or stray fill.
+  - The plane sits 0.002 mm inside the kept half, so flat faces exactly at the cut position don't flicker.
+  - The fill sheets live in the `cuts` group, not `world`, so they don't affect `bounds()`.
+  - The size readout always covers the whole model.
 - **Size readout:** world-space bounding box of visible parts, triangle count, signed-volume sum, and weight at 1.24 g/cm³ for solid PLA.
 - **Open with:** `launchQueue.setConsumer` takes file handles from the OS.
 - **Service worker:** registered only on https and not inside claude.ai.

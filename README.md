@@ -13,6 +13,7 @@ A small 3D viewer for 3D-printing files. Drop in `.stl` or `.3mf` files (includi
 - Plain 3MF (Cup Maker plates, other slicers) and binary or ASCII STL
 - Views: Iso, Top, Front, Right, Bottom, Fit (**F** key)
 - Model color: filament swatches, a custom color, and reset to the original colors. The last color is remembered in the browser for the next `.stl`; `.3mf` files open in their own colors
+- Section view: cut the model open along X, Y or Z at an exact position in mm, with the cut faces filled in. The cut stays with each part when exploded
 - Show/hide and recolour each part, wireframe (**W** key), explode slider
 - Size readout: width × depth × height, triangle count, volume and solid-PLA weight
 - Separate files placed side by side; 256 mm print bed for scale

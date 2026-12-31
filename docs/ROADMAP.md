@@ -10,6 +10,10 @@
 - Model color swatches, custom color, remembered color and reset
 - Hover messages, and the hand pointer on everything clickable
 
+## Done (v4, Dec 2026)
+
+- Section view along X, Y or Z, with a position in mm, flip and filled cut faces
+
 ## Next: Windows Explorer preview-pane add-in (planned, not started)
 
 **Goal:** select an `.stl` or `.3mf` in File Explorer and see a rotatable 3D preview in the preview pane (Alt+P), with Bambu filament colours. That's what Microsoft's 3D Viewer used to do before it was retired.
@@ -54,7 +58,7 @@ Medium: a few focused sessions. Best done as a Claude Code project in Visual Stu
 ## Smaller ideas
 
 - Measure tool: click two points to get the distance
-- Section/clip plane to look inside boxes and cups
+- Section view extras: drag the cut on the model, angled cuts, measure on the cut face
 - Show the plate thumbnail and print settings (layer height, filament) from Bambu 3MFs
 - Multi-plate Bambu projects: plate picker
 - Screenshot to PNG

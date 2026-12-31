@@ -42,6 +42,11 @@ input[type=color]::-moz-color-swatch{border:0}
 .sw.on{outline:2px solid var(--acc);outline-offset:2px}
 .colorrow{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:10px;font-size:13px}
 .colorrow label{display:flex;align-items:center;gap:8px}
+/* Section view: controls stay hidden until the checkbox is ticked */
+#secBox{margin:6px 0 0;font-size:13px}#secBox[hidden]{display:none}
+#secPos{margin:10px 0 6px}
+.secrow{display:flex;align-items:center;justify-content:space-between;gap:8px}
+#secMm{font:inherit;width:84px;padding:6px 8px;border:1px solid var(--line);border-radius:7px;background:transparent;color:var(--ink)}
 .part .n{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .part .t{color:var(--mute);font-size:11.5px}
 #err div{font-size:12.5px;margin:6px 0;padding:6px 8px;border-radius:6px;background:rgba(192,57,43,.12);color:var(--err)}
@@ -57,6 +62,14 @@ input[type=color]::-moz-color-swatch{border:0}
 <h2>Views</h2>
 <div class="g g3"><button data-v="iso">Iso</button><button data-v="top">Top</button><button data-v="front">Front</button>
 <button data-v="right">Right</button><button data-v="bottom">Bottom</button><button data-v="fit" title="Center the model and fit it in the window (F key)">Fit</button></div>
+<!-- Section view: cuts the model open. The controls in secBox appear only while the checkbox is ticked. -->
+<label class="row" style="margin-top:12px" title="Cut the model open to see walls, cavities and how parts fit. The Size table still shows the whole model."><input type="checkbox" id="sec">Section view</label>
+<div id="secBox" hidden>
+<div class="g g3"><button data-ax="x" title="Cut across the width (left to right)">X</button><button data-ax="y" title="Cut across the depth (front to back)">Y</button><button data-ax="z" title="Cut across the height (bottom to top)">Z</button></div>
+<input type="range" id="secPos" min="0" max="0" value="0" aria-label="Section position" title="Slide to move the cut. Arrow keys move it 0.1 mm.">
+<div class="secrow"><label><input type="number" id="secMm" min="0" step="0.1" aria-describedby="secFrom"> mm</label><button id="secFlip" title="Show the other half of the model">Flip side</button></div>
+<p class="sub" id="secFrom"></p>
+</div>
 <!-- Model color: recolors every part at once. The swatch buttons are created in the script from SWATCHES. -->
 <h2>Model color</h2>
 <div id="swatches"></div>
@@ -85,6 +98,8 @@ scene.add(new THREE.HemisphereLight(0xffffff,0x606058,0.75));
 const L1=new THREE.DirectionalLight(0xffffff,0.6);L1.position.set(1,-1.4,2);scene.add(L1);
 const L2=new THREE.DirectionalLight(0xffffff,0.25);L2.position.set(-1.5,1,-1);scene.add(L2);
 const world=new THREE.Group();scene.add(world);
+// Holds the filled faces of the section view. Kept out of "world" so they never count toward the model's size.
+const cuts=new THREE.Group();scene.add(cuts);R.localClippingEnabled=true;// lets each part have its own cutting plane
 const bedGrp=new THREE.Group();scene.add(bedGrp);
 (function makeBed(){const s=256,g=new THREE.PlaneGeometry(s,s),m=new THREE.Mesh(g,new THREE.MeshStandardMaterial({color:dark?0x2e2e2b:0xdddbd3,roughness:.95}));m.position.z=-0.3;bedGrp.add(m);
  const pts=[];for(let i=0;i<=s;i+=16){pts.push(i-s/2,-s/2,0, i-s/2,s/2,0, -s/2,i-s/2,0, s/2,i-s/2,0);}
@@ -138,7 +153,8 @@ async function load3MF(name,buf){const z=await unzip(buf),dec=new TextDecoder(),
  async function findObject(path,id){const d=await doc(path);if(!d)return null;for(const o of d.getElementsByTagName('object'))if(o.getAttribute('id')===id)return {o,path};return null;}
  const objects=[];const items=rootDoc.getElementsByTagName('item');let partIdx=0;
  for(const it of items){if(it.getAttribute('printable')==='0')continue;const oid=it.getAttribute('objectid');const T=mat4From3mf(it.getAttribute('transform'));
-  const top=await findObject(root,oid);if(!top)continue;const rec=ext[oid]||{};
+  // FIX 2026-12-31: a grouped 3MF without Bambu settings failed to open, so give it empty part settings
+  const top=await findObject(root,oid);if(!top)continue;const rec=ext[oid]||{parts:{},partNames:{}};
   const obj={name:rec.name||top.o.getAttribute('name')||('Object '+oid),parts:[]};
   async function walk(o,path,M,depth,compId){const meshEl=[...o.o.children].find(c=>c.tagName==='mesh');
    if(meshEl){const {v,f}=parseMesh(meshEl);const g=new THREE.BufferGeometry();const p=new Float32Array(f.length*3);
@@ -177,7 +193,8 @@ function resetColors(){rememberColor(null);allParts().forEach(p=>setPartColor(p,
 function showModelColor(){const used=new Set(allParts().map(p=>p.color.toLowerCase()));
  const now=used.size?(used.size===1?[...used][0]:null):savedColor;
  document.querySelectorAll('.sw').forEach(b=>{const on=b.dataset.c===now;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on);});
- if(now)$('custom').value=now;}
+ if(now)$('custom').value=now;
+ colorCuts();}
 
 // ---------- scene building ----------
 function volumeOf(g){const p=g.attributes.position.array;let v=0;for(let i=0;i<p.length;i+=9){v+=(p[i]*(p[i+4]*p[i+8]-p[i+5]*p[i+7])-p[i+1]*(p[i+3]*p[i+8]-p[i+5]*p[i+6])+p[i+2]*(p[i+3]*p[i+7]-p[i+4]*p[i+6]))/6;}return Math.abs(v);}
@@ -189,12 +206,14 @@ function addFile(fl){fl.group=new THREE.Group();world.add(fl.group);
    p.mat=new THREE.MeshStandardMaterial({color:p.color,roughness:.65,metalness:0,side:THREE.DoubleSide});p.mesh=new THREE.Mesh(p.geo,p.mat);
    p.home=p.geo.boundingBox.getCenter(new THREE.Vector3());o.group.add(p.mesh);}}
  files.push(fl);}
+// Remove one file from the scene and free the graphics memory its parts used.
+function dropFile(fl){world.remove(fl.group);fl.objects.forEach(o=>o.parts.forEach(p=>{dropCut(p);p.geo.dispose();p.mat.dispose();}));}
 function layout(){// side-by-side placement of separate files
  let x=0;const gap=10;
  files.forEach((fl,i)=>{fl.group.position.set(0,0,0);fl.group.updateMatrixWorld(true);
   if(!$('spread').checked||files.length<2)return;const b=new THREE.Box3().setFromObject(fl.group);
   if(i===0){x=b.max.x+gap;return;}fl.group.position.x=x-b.min.x;x+=b.max.x-b.min.x+gap;});
- explode();placeBed();}
+ explode();}
 function placeBed(){const b=bounds();if(!b){bedGrp.position.set(0,0,0);return;}const c=b.getCenter(new THREE.Vector3());bedGrp.position.set(c.x,c.y,b.min.z);}
 function explode(){const f=+$('ex').value/100;
  for(const fl of files){const all=new THREE.Box3();fl.objects.forEach(o=>o.parts.forEach(p=>all.union(p.geo.boundingBox)));const c=all.getCenter(new THREE.Vector3()),s=all.getSize(new THREE.Vector3()).length();
@@ -202,7 +221,72 @@ function explode(){const f=+$('ex').value/100;
   parts.forEach((p,i)=>{let d=p.home.clone().sub(c);if(d.length()<1e-6)d.set(0,0,1).multiplyScalar(i);// stacked parts: lift
    if(parts.length>1&&d.length()<s*0.02)d=new THREE.Vector3(0,0,(i+1)*s*0.05);
    p.mesh.position.copy(d.multiplyScalar(f*1.2));});}
- info();}
+ // FIX 2026-12-31: exploded parts sank through the print bed, so move the bed under the lowest part each time
+ placeBed();updateSection();info();}
+
+// ---------- section view ----------
+// Each part gets its own cutting plane, worked out where the part sits when assembled and then moved along with it.
+// That is why a part keeps the same cut when the parts are exploded.
+// Filling the cut: models are hollow shells, so a plain cut looks empty. For every pixel, the graphics card counts the
+// back and front faces left behind the cut (in its "stencil" memory). If they don't cancel out, that pixel is inside
+// solid material, and a flat sheet placed on the cut is painted there. Holes in a model's surface can upset the count.
+const AXES=['x','y','z'],AX_NAME={x:'left side',y:'front',z:'bottom'};
+const section={on:false,axis:'y',flip:false,pos:{x:null,y:null,z:null}};// pos: mm from the model's low side; null = middle
+const NUDGE=0.002;// mm. Cut just inside the kept half, so flat faces exactly at the cut height don't flicker against the fill
+const capGeo=new THREE.PlaneGeometry(1,1);
+// The sheet that shows the solid color: painted only where the count isn't zero.
+const capMat=new THREE.MeshBasicMaterial({side:THREE.DoubleSide,stencilWrite:true,stencilRef:0,stencilFunc:THREE.NotEqualStencilFunc});
+// Use the first fill color that stands out from every part, or the one that stands out most.
+const CAP_COLORS=['#e0603a','#2f7de0','#35b06a'];
+function colorCuts(){const used=allParts().map(p=>new THREE.Color(p.color)),gap=(a,b)=>Math.hypot(a.r-b.r,a.g-b.g,a.b-b.b);
+ const score=CAP_COLORS.map(c=>Math.min(9,...used.map(u=>gap(u,new THREE.Color(c)))));
+ let i=score.findIndex(s=>s>0.4);if(i<0)i=score.indexOf(Math.max(...score));capMat.color.set(CAP_COLORS[i]);}
+// Create one part's cutting plane, its two invisible counting passes and its fill sheet.
+function makeCut(p){const plane=new THREE.Plane(),group=new THREE.Group();
+ const pass=(side,op)=>new THREE.Mesh(p.geo,new THREE.MeshBasicMaterial({side,clippingPlanes:[plane],colorWrite:false,depthWrite:false,depthTest:false,
+  stencilWrite:true,stencilFunc:THREE.AlwaysStencilFunc,stencilFail:op,stencilZFail:op,stencilZPass:op}));
+ const back=pass(THREE.BackSide,THREE.IncrementWrapStencilOp),front=pass(THREE.FrontSide,THREE.DecrementWrapStencilOp),cap=new THREE.Mesh(capGeo,capMat);
+ cap.frustumCulled=false;cap.onAfterRender=r=>r.clearStencil();// start the next part's count from zero
+ group.add(back,front,cap);cuts.add(group);p.cut={plane,group,back,front,cap};}
+function dropCut(p){if(!p.cut)return;cuts.remove(p.cut.group);p.cut.back.material.dispose();p.cut.front.material.dispose();p.cut=null;}
+// Box around the parts of the given files as assembled (hidden ones too, so hiding a part doesn't move the cut).
+function assembledBox(list){const b=new THREE.Box3();
+ for(const fl of list)for(const o of fl.objects)for(const p of o.parts)b.union(p.geo.boundingBox.clone().translate(fl.group.position));return b;}
+// The boxes the cut is measured in. Files placed side by side are separate models that can sit anywhere, so each one is
+// measured from its own low side and all of them get cut. Otherwise the files share one space, and one box.
+function sectionBoxes(){const apart=$('spread').checked&&files.length>1,all=apart?null:assembledBox(files);
+ return new Map(files.map(fl=>[fl,all||assembledBox([fl])]));}
+// Length of the largest box along the cut direction: the end of the slider.
+const sectionLen=boxes=>Math.max(0,...[...boxes.values()].map(b=>b.max[section.axis]-b.min[section.axis]));
+// Current position in mm, kept within the model.
+function sectionMm(len){const v=section.pos[section.axis];return v===null?Math.round(len*5)/10:Math.min(Math.max(v,0),len);}
+// Apply the section settings to every part and refresh the controls. Call after anything moves, hides, adds or removes parts.
+function updateSection(){const ax=section.axis,boxes=sectionBoxes(),len=sectionLen(boxes),mm=sectionMm(len);
+ $('secBox').hidden=!section.on;
+ document.querySelectorAll('[data-ax]').forEach(b=>{const on=b.dataset.ax===ax;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on);});
+ $('secFlip').classList.toggle('on',section.flip);$('secFlip').setAttribute('aria-pressed',section.flip);
+ $('secPos').max=Math.ceil(len*10-1e-3);$('secPos').value=Math.round(mm*10);$('secPos').setAttribute('aria-valuetext',mm.toFixed(1)+' mm');// slider counts tenths of a mm
+ $('secMm').max=len.toFixed(2);if(document.activeElement!==$('secMm'))$('secMm').value=+mm.toFixed(2);// don't rewrite the box while it is being typed in
+ $('secPos').disabled=$('secMm').disabled=$('secFlip').disabled=!files.length;
+ $('secFrom').textContent=files.length?`Measured from the ${AX_NAME[ax]}${boxes.size>1&&$('spread').checked?' of each file':''}, 0 to ${+len.toFixed(2)} mm`:'Open a file to use the section view.';
+ // Which side to keep: +1 the high side, -1 the low side. By default the cut faces the Iso view.
+ const keep=(ax==='y'?1:-1)*(section.flip?-1:1);let n=0;
+ for(const fl of files)for(const o of fl.objects)for(const p of o.parts){
+  const at=boxes.get(fl).min[ax]+mm;// where the cut falls for this file
+  const b=p.geo.boundingBox.clone().translate(fl.group.position);
+  // Entirely on the kept side: leave the part whole.
+  const whole=!section.on||(keep<0?at>=b.max[ax]-1e-4:at<=b.min[ax]+1e-4);
+  if(!whole&&!p.cut)makeCut(p);
+  p.mat.clippingPlanes=whole?null:[p.cut.plane];if(!p.cut)continue;
+  const c=p.cut,moved=p.mesh.position,cutAt=at+keep*NUDGE;
+  c.group.visible=!whole&&p.mesh.visible&&cutAt>b.min[ax]&&cutAt<b.max[ax];// nothing to fill when the cut misses the part
+  c.plane.normal.set(0,0,0)[ax]=keep;c.plane.constant=-keep*(cutAt+moved[ax]);
+  c.back.position.copy(fl.group.position).add(moved);c.front.position.copy(c.back.position);
+  // Lay the fill sheet on the cut, just large enough to cover this part.
+  const s=b.getSize(new THREE.Vector3()).multiplyScalar(1.01);b.getCenter(c.cap.position)[ax]=cutAt;c.cap.position.add(moved);
+  c.cap.rotation.set(ax==='y'?Math.PI/2:0,ax==='x'?Math.PI/2:0,0);c.cap.scale.set(ax==='x'?s.z:s.x,ax==='y'?s.z:s.y,1);
+  // Draw part by part: count, then fill, before the next part starts.
+  c.back.renderOrder=c.front.renderOrder=++n;c.cap.renderOrder=++n;}}
 function bounds(){world.updateMatrixWorld(true);const b=new THREE.Box3();let any=false;for(const fl of files)for(const o of fl.objects)for(const p of o.parts)if(p.mesh.visible){b.expandByObject(p.mesh);any=true;}return any?b:null;}
 function info(){const b=bounds();if(!b){$('info').innerHTML='<tr><td>Nothing loaded</td><td></td></tr>';return;}
  const s=b.getSize(new THREE.Vector3());let tri=0,vol=0;for(const fl of files)for(const o of fl.objects)for(const p of o.parts)if(p.mesh.visible){tri+=p.tri;vol+=p.vol;}
@@ -213,10 +297,10 @@ function partsList(){showModelColor();// the open files changed, so the ringed s
  const el=$('parts');if(!files.length){el.innerHTML='<p class="sub">Parts appear here with show/hide and color.</p>';return;}
  el.innerHTML='<p class="sub">Click a color square to recolor just that part.</p>';
  files.forEach((fl,fi)=>{const h=document.createElement('div');h.className='file';h.innerHTML=`<span title="${esc(fl.name)}">${esc(fl.name)}</span>`;
-  const rm=document.createElement('button');rm.textContent='Remove';rm.onclick=()=>{world.remove(fl.group);fl.objects.forEach(o=>o.parts.forEach(p=>{p.geo.dispose();p.mat.dispose();}));files.splice(fi,1);layout();partsList();fit();};h.appendChild(rm);el.appendChild(h);
+  const rm=document.createElement('button');rm.textContent='Remove';rm.onclick=()=>{dropFile(fl);files.splice(fi,1);layout();partsList();fit();};h.appendChild(rm);el.appendChild(h);
   const many=fl.objects.length>40;
   fl.objects.forEach(o=>o.parts.forEach(p=>{const r=document.createElement('label');r.className='part';
-   const cb=document.createElement('input');cb.type='checkbox';cb.checked=p.mesh.visible;cb.title='Show or hide this part';cb.onchange=()=>{p.mesh.visible=cb.checked;info();};
+   const cb=document.createElement('input');cb.type='checkbox';cb.checked=p.mesh.visible;cb.title='Show or hide this part';cb.onchange=()=>{p.mesh.visible=cb.checked;updateSection();info();};
    const cc=document.createElement('input');cc.type='color';cc.value=p.color;cc.title="Click to change this part's color";p.square=cc;
    // FIX 2026-12-31: store the new color on the part, so its square doesn't show the old color after another file is opened
    cc.oninput=()=>{setPartColor(p,cc.value);showModelColor();};
@@ -240,13 +324,21 @@ async function openFiles(list){$('err').innerHTML='';const errs=[];
  setWire();layout();partsList();status();setView(curV);}
 // ---------- events ----------
 $('open').onclick=()=>$('fi').click();$('fi').onchange=e=>{openFiles([...e.target.files]);e.target.value='';};
-$('clear').onclick=()=>{for(const fl of files){world.remove(fl.group);fl.objects.forEach(o=>o.parts.forEach(p=>{p.geo.dispose();p.mat.dispose();}));}files=[];partsList();info();status();$('err').innerHTML='';};
+$('clear').onclick=()=>{files.forEach(dropFile);files=[];section.pos={x:null,y:null,z:null};updateSection();partsList();info();status();$('err').innerHTML='';};
 document.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>setView(b.dataset.v));
 // Model color: build one button per swatch, then connect the custom color and reset controls
 for(const [name,c] of SWATCHES){const b=document.createElement('button');b.className='sw';b.dataset.c=c;b.style.background=c;b.title=name;b.setAttribute('aria-label',name);
  b.onclick=()=>setModelColor(c);$('swatches').appendChild(b);}
 $('custom').oninput=()=>setModelColor($('custom').value);$('resetColor').onclick=resetColors;
 $('wire').onchange=setWire;$('bed').onchange=()=>{};$('spread').onchange=()=>{layout();fit();};$('ex').oninput=explode;
+// Section view: every control changes one setting, then refreshes the cut
+$('sec').onchange=()=>{section.on=$('sec').checked;updateSection();};
+document.querySelectorAll('[data-ax]').forEach(b=>b.onclick=()=>{section.axis=b.dataset.ax;updateSection();});
+$('secFlip').onclick=()=>{section.flip=!section.flip;updateSection();};
+const moveCut=mm=>{if(Number.isFinite(mm)){section.pos[section.axis]=mm;updateSection();}};
+$('secPos').oninput=()=>moveCut($('secPos').value/10);
+$('secMm').oninput=()=>moveCut($('secMm').valueAsNumber);
+$('secMm').onchange=()=>{$('secMm').value=+sectionMm(sectionLen(sectionBoxes())).toFixed(2);};// tidy up out-of-range or empty entries
 let dragN=0;addEventListener('dragenter',e=>{e.preventDefault();dragN++;document.body.classList.add('dragging');});
 addEventListener('dragleave',e=>{dragN--;if(dragN<=0){dragN=0;document.body.classList.remove('dragging');}});
 addEventListener('dragover',e=>e.preventDefault());
@@ -256,5 +348,5 @@ addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;if(e.key==='
 if('launchQueue' in window){launchQueue.setConsumer(async p=>{if(p.files&&p.files.length){const fs=[];for(const h of p.files)fs.push(await h.getFile());openFiles(fs);}});}
 // offline support when hosted (GitHub Pages)
 if('serviceWorker' in navigator&&location.protocol==='https:'&&!/claude/.test(location.hostname)){navigator.serviceWorker.register('sw.js').catch(()=>{});}
-partsList();status();setView('iso');
+updateSection();partsList();status();setView('iso');
 </script></body></html>
