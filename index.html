@@ -1850,7 +1850,7 @@ $('help').onclick=e=>{if(e.target===$('help'))$('help').close();};
 if('launchQueue' in window){launchQueue.setConsumer(async p=>{if(p.files&&p.files.length){const fs=[];for(const h of p.files)fs.push(await h.getFile());openFiles(fs);}});}
 // ---------- version ----------
 // tools/build.py replaces both values: the version comes from sw.js, and the release time is when the page was built
-const APP_VERSION='8',RELEASED='2026-12-31T18:40:16Z';
+const APP_VERSION='8',RELEASED='2026-12-31T18:42:41Z';
 $('aboutVersion').textContent=APP_VERSION;
 // Show the release time in the reader's own time zone, for example "December 31, 2026 at 1:45 PM EST"
 $('aboutReleased').textContent=new Date(RELEASED).toLocaleString('en-US',{year:'numeric',month:'long',day:'numeric',hour:'numeric',minute:'2-digit',timeZoneName:'short'});
