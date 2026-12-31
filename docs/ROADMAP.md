@@ -36,6 +36,13 @@
 - Browser check in Help, with a message on the main screen only for problems
 - One-time offer to open `.stl` and `.3mf` files with Model Viewer after installing
 
+## Done (v10, Dec 2026)
+
+- Copy details button in Help, for asking for help
+- Phones and tablets say that installing happens on a computer, with a button to share the link
+- Install steps show the browser version, when they were checked and Chrome's install icon
+- Browser check confirms when a file has opened from Explorer or Finder
+
 ## Next: Windows Explorer preview-pane add-in (planned, not started)
 
 **Goal:** select an `.stl` or `.3mf` in File Explorer and see a rotatable 3D preview in the preview pane (Alt+P), with Bambu filament colours. That's what Microsoft's 3D Viewer used to do before it was retired.

@@ -55,6 +55,8 @@ input[type=color]::-moz-color-swatch{border:0}
 /* Install button and its steps: both stay hidden when the page is already running as the installed app */
 #install{width:100%;margin-top:6px}#install[hidden],#installBox[hidden]{display:none}
 #installBox{margin-top:8px;padding:10px 12px;border:1px solid var(--line);border-radius:7px;font-size:13px}
+#phoneBox{margin-top:8px;padding:10px 12px;border:1px solid var(--line);border-radius:7px;font-size:13px}#phoneBox[hidden]{display:none}#phoneBox button{margin-top:8px;width:100%}
+#installBox svg{width:18px;height:18px;vertical-align:-4px}
 #installBox ol{margin:6px 0;padding-left:20px}#installBox p{margin:6px 0 0;color:var(--mute);font-size:12px}#installBox a{color:var(--acc);overflow-wrap:anywhere}
 /* Help: a small button beside the app name opens a guide window. ::backdrop is the dimmed area behind it. */
 .head{display:flex;align-items:center;justify-content:space-between;gap:8px}.head button{padding:4px 12px;font-size:13px}
@@ -84,6 +86,8 @@ input[type=color]::-moz-color-swatch{border:0}
 <!-- Install: opens the browser's own install window, or shows the steps for browsers that don't allow that (Safari, Firefox). -->
 <button id="install" title="Add Model Viewer to this computer, with its own window and icon. Works without internet." hidden>Install app</button>
 <div id="installBox" role="status" hidden></div>
+<!-- Phones and tablets: say that installing happens on a computer, and help get the link there -->
+<div id="phoneBox" hidden>Model Viewer works on this device. To install it as an app, open this page on a computer.<button id="shareLink">Share the link</button></div>
 <input type="file" id="fi" accept=".stl,.3mf" multiple hidden>
 <div id="err"></div>
 <h2>Views</h2>
@@ -152,6 +156,9 @@ input[type=color]::-moz-color-swatch{border:0}
 <!-- Browser check: the rows are filled in by the script each time Help opens -->
 <h2>Browser check</h2>
 <table id="envTable"></table>
+<p>Asking someone for help? Copy these results and paste them into your message. They include your browser and app version, but nothing about your files.</p>
+<p><button id="copyDetails">Copy details</button></p>
+<textarea id="copyText" rows="9" readonly hidden aria-label="Details to copy" style="width:100%;font:12px monospace"></textarea>
 <!-- About: the version and release time are filled in by the script, from the values tools/build.py puts there -->
 <h2>About this version</h2>
 <table>
@@ -436,7 +443,7 @@ $('helpBtn').onclick=openHelp;$('helpClose').onclick=()=>$('help').close();
 // A click on the dimmed area counts as a click on the dialog itself, outside its contents
 $('help').onclick=e=>{if(e.target===$('help'))$('help').close();};
 // opened from Explorer ("Open with" on the installed app)
-if('launchQueue' in window){launchQueue.setConsumer(async p=>{if(p.files&&p.files.length){const fs=[];for(const h of p.files)fs.push(await h.getFile());openFiles(fs);}});}
+if('launchQueue' in window){launchQueue.setConsumer(async p=>{if(p.files&&p.files.length){rememberOpened();const fs=[];for(const h of p.files)fs.push(await h.getFile());openFiles(fs);}});}
 // ---------- version ----------
 // tools/build.py replaces both values: the version comes from sw.js, and the release time is when the page was built
 const APP_VERSION='__APP_VERSION__',RELEASED='__RELEASED__';
@@ -463,6 +470,12 @@ const openWith=isMac?'In Finder, right-click an .stl or .3mf file, then choose O
 // FIX 2026-12-31: a copy opened from disk can't be installed by any browser, so send people to the live site instead of listing menus
 const LIVE='https://dkrist.github.io/model-viewer/';
 const fromDisk=location.protocol==='file:';
+// Name and version of this browser, for example "Chrome 162". Edge comes first, because its text also contains "Chrome".
+const BROWSER=(()=>{for(const [name,re] of [['Edge',/Edg\/(\d+)/],['Firefox',/Firefox\/(\d+)/],['Chrome',/Chrome\/(\d+)/],['Safari',/Version\/(\d+)/]]){const m=UA.match(re);if(m)return`${name} ${m[1]}`;}return'an unknown browser';})();
+// When the steps below were last compared with the browser makers' own instructions. Update this whenever the steps are checked again.
+const STEPS_CHECKED='December 2026';
+// Chrome's install icon (a screen with a down arrow), drawn here so it stays sharp and matches the light or dark theme
+const ICON='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" role="img" aria-label="a screen with a down arrow"><path d="M12 4H4v13h16v-4M8 21h8M17 3v7M13.5 7l3.5 3.5L20.5 7"/></svg>';
 function installHelp(){
  if(fromDisk)return{title:'This copy is a file on your computer',steps:['Open the live site with the link below.','Click Install app there.'],note:"Browsers can only install apps from a website.",link:LIVE};
  const already=`Already installed? Open it from ${findIt}. If the menu has no install choice, you may be in a private window, or your work or school may block installs.`;
@@ -470,21 +483,22 @@ function installHelp(){
  if(/Firefox\//.test(UA))return isMac?{title:"Firefox on a Mac can't install apps",steps:['Open this page in Safari, Chrome or Edge.','Click Install app there.'],note:'You can also keep using this page without installing.'}
   :{title:isWin?'Install with Edge':'Install with Chrome or Edge',steps:[`Open this page in ${isWin?'Microsoft Edge, which comes with Windows':'Chrome or Edge'}.`,'Click Install app there.'],note:"Apps installed from Firefox can't open .stl and .3mf files from a right-click."};
  // FIX 2026-12-31: Chrome names the app in its menu (Install Model Viewer), not "Install page as app"
- if(/Chrome\//.test(UA))return{title:'Install with Chrome',steps:['Open the ⋮ menu at the top right.','Choose Cast, save, and share > Install Model Viewer.','Click Install.'],note:already};
+ if(/Chrome\//.test(UA))return{title:'Install with Chrome',steps:['Click the {icon} icon at the right end of the address bar.','No icon? Open the ⋮ menu and choose Cast, save, and share > Install Model Viewer.','Click Install.'],note:already};
  return{title:'Install with Safari',steps:['In the menu bar, choose File > Add to Dock.','Click Add.'],note:"Needs macOS Sonoma 14 or later. In the Safari version, open files from inside the app. To open them from Finder, install with Chrome or Edge instead."};}
 // Fill the box under the button with a title, optional numbered steps, a note and an optional link
-function showInstallBox({title,steps=[],note,link}){const box=$('installBox');
- box.innerHTML=`<b>${esc(title)}</b>${steps.length?`<ol>${steps.map(s=>`<li>${esc(s)}</li>`).join('')}</ol>`:''}<p>${esc(note)}</p>${link?`<p><a href="${esc(link)}">${esc(link)}</a></p>`:''}`;box.hidden=false;}
+function showInstallBox({title,steps=[],note,link,foot}){const box=$('installBox');
+ box.innerHTML=`<b>${esc(title)}</b>${steps.length?`<ol>${steps.map(s=>`<li>${esc(s).replace('{icon}',ICON)}</li>`).join('')}</ol>`:''}<p>${esc(note)}</p>${foot?`<p>${esc(foot)}</p>`:''}${link?`<p><a href="${esc(link)}">${esc(link)}</a></p>`:''}`;box.hidden=false;}
 // Show the button on computers, and on phones only if the browser offers an install. Never inside the installed app.
 function updateInstall(){const computer=isMac||isWin||(/Linux/.test(UA)&&!/Android/.test(UA));
- $('install').hidden=asApp.matches||!(computer||installEvent);}
+ $('install').hidden=asApp.matches||!(computer||installEvent);
+ $('phoneBox').hidden=computer||asApp.matches||!!installEvent;}
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEvent=e;$('installBox').hidden=true;updateInstall();});
 addEventListener('appinstalled',()=>{installEvent=null;$('install').hidden=true;
  if(canOpenFiles&&!offerDone())showOffer(true);else showInstallBox({title:'Model Viewer is installed',note:`Open it from ${findIt}. ${openWith}`});});
 asApp.addEventListener('change',()=>{updateInstall();updateRunning();if(asApp.matches&&offerOpen)rememberOffer();});
 $('install').onclick=async()=>{
  if(installEvent){const e=installEvent;installEvent=null;await e.prompt();return;}
- if($('installBox').hidden)showInstallBox(installHelp());else $('installBox').hidden=true;};// a second click closes the steps
+ if($('installBox').hidden)showInstallBox({...installHelp(),foot:fromDisk?'':`You have ${BROWSER}. These steps were checked in ${STEPS_CHECKED}, so a newer version may look a little different.`});else $('installBox').hidden=true;};// a second click closes the steps
 updateInstall();updateRunning();
 // ---------- offer to open .stl and .3mf files by default ----------
 // A web page can't read or change the default app, so this only offers the steps. On Windows a link opens the right settings page.
@@ -502,6 +516,15 @@ function showOffer(justInstalled){offerOpen=true;const box=$('installBox');
  if(isWin)$('offerOpenSettings').onclick=rememberOffer;}// keep the steps on screen while Settings is open
 $('defaultLink').hidden=!(isWin&&canOpenFiles);
 if(asApp.matches&&canOpenFiles&&!offerDone()){showOffer(false);rememberOffer();}
+// Remember that a file has arrived from Explorer or Finder: it proves that part of the install works on this computer
+function rememberOpened(){try{localStorage.setItem('model-viewer-opened-from-files','yes');}catch(e){}}
+function openedBefore(){try{return localStorage.getItem('model-viewer-opened-from-files')==='yes';}catch(e){return false;}}
+// Copy text to the clipboard. Returns false when the browser doesn't allow it.
+async function copyText(t){try{await navigator.clipboard.writeText(t);return true;}catch(e){return false;}}
+// Phones: use the device's own share sheet when there is one, otherwise copy the link
+$('shareLink').onclick=async()=>{const b=$('shareLink');
+ if(navigator.share){try{await navigator.share({title:'Model Viewer',url:LIVE});}catch(e){}return;}// closing the share sheet counts as an error, and is fine
+ b.textContent=await copyText(LIVE)?'Link copied':LIVE;};
 // ---------- browser check ----------
 // Looks for what Model Viewer needs. state is ok, note (works, with a limit) or problem (something won't work).
 const canUnzip=(()=>{try{new DecompressionStream('deflate-raw');return true;}catch(e){return false;}})();// .3mf files are zip files
@@ -521,11 +544,19 @@ function browserChecks(){const list=[],add=(name,state,text)=>list.push({name,st
  else if(installEvent)add('Install','ok','Ready. Click Install app.');
  else add('Install','note',fromDisk?'Not possible from a saved file':/Chrome\//.test(UA)?'Not offered by the browser. The app may already be installed, this may be a private window, or your work or school may block installs.':'Click Install app to see the steps for this browser.');
  const where=isMac?'Finder':isWin?'File Explorer':'your file manager';
- if(canOpenFiles)add('Open from '+where,'ok',asApp.matches?'Supported':'Supported once the app is installed');
+ if(canOpenFiles&&openedBefore())add('Open from '+where,'ok','Working. A file has been opened this way.');
+ else if(canOpenFiles)add('Open from '+where,'ok',asApp.matches?'Supported':'Supported once the app is installed');
  else add('Open from '+where,'note','Not supported by this browser. Install with Edge or Chrome on a computer, or open files from inside the app.');
  return list;}
 function showChecks(){const word={ok:'OK',note:'Note',problem:'Problem'};
  $('envTable').innerHTML=browserChecks().map(c=>`<tr><td>${esc(c.name)}</td><td><span class="${c.state}">${word[c.state]}:</span> ${esc(c.text)}</td></tr>`).join('');}
+// The same results as plain text, for pasting into a message. File names are never included.
+function detailsText(){return[`Model Viewer ${APP_VERSION}, released ${$('aboutReleased').textContent}`,`Running as: ${$('aboutRunning').textContent}`,
+ `Browser: ${BROWSER} on ${isWin?'Windows':isMac?'Mac':/Android/.test(UA)?'Android':/iPhone|iPad|Macintosh/.test(UA)?'iPhone or iPad':'Linux or other'}`,`Window: ${innerWidth} x ${innerHeight}`,
+ ...browserChecks().map(c=>`${c.name}: ${c.state.toUpperCase()}. ${c.text}`),`Full browser name: ${UA}`].join('\n');}
+$('copyDetails').onclick=async()=>{const b=$('copyDetails'),t=detailsText();
+ if(await copyText(t)){b.textContent='Copied';setTimeout(()=>{b.textContent='Copy details';},2500);}
+ else{$('copyText').hidden=false;$('copyText').value=t;$('copyText').select();}};// copying is blocked: show the text, already selected
 // On the main screen, speak up only about real problems
 $('envMsg').innerHTML=browserChecks().filter(c=>c.state==='problem').map(c=>`<div>${esc(c.text)}</div>`).join('');
 // offline support when hosted (GitHub Pages)

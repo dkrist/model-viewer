@@ -66,6 +66,9 @@ Live: https://dkrist.github.io/model-viewer/ · Repo: https://github.com/dkrist/
 - **Version info:** the end of Help shows the version, release time and how the copy is running. `tools/build.py` fills in the first two.
 - **Local copies can't be installed.** Browsers only install from a website, so on `file:` the button links to the live site.
 - **Browser check:** `browserChecks` lists 3D graphics, .3mf support, live or saved copy, install and opening from Explorer or Finder. Help shows all of it; the main screen shows only problems. Extensions, blocked installs and the default app can't be detected from a web page.
+- **Copy details:** puts the version, browser and check results on the clipboard. File names are never included. If copying is blocked, the text appears selected.
+- **Install steps:** update `STEPS_CHECKED` whenever the steps are compared with the browsers again.
+- **Opening from Explorer or Finder:** the first file that arrives through `launchQueue` is remembered (`localStorage` `model-viewer-opened-from-files`), so the browser check can say it works.
 - **Default app offer:** shown once (`localStorage` `model-viewer-default-offer`), after installing or on the installed app's first run. The button is a plain `ms-settings:defaultapps` link; Windows makes the user confirm the change.
 - **Service worker:** registered only on https and not inside claude.ai.
 
