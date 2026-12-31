@@ -14,6 +14,10 @@
 
 - Section view along X, Y or Z, with a position in mm, flip and filled cut faces
 
+## Done (v5, Dec 2026)
+
+- Install app button for Windows and Mac, with steps for Safari and Firefox
+
 ## Next: Windows Explorer preview-pane add-in (planned, not started)
 
 **Goal:** select an `.stl` or `.3mf` in File Explorer and see a rotatable 3D preview in the preview pane (Alt+P), with Bambu filament colours. That's what Microsoft's 3D Viewer used to do before it was retired.

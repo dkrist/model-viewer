@@ -4,7 +4,7 @@ A small 3D viewer for 3D-printing files. Drop in `.stl` or `.3mf` files (includi
 
 - Works offline: everything, including the 3D library, is inside `index.html`.
 - Files never leave your computer. Nothing is uploaded.
-- Installable as a desktop app from Edge or Chrome, and shows up under **Open with** for `.stl` and `.3mf` files.
+- Installable on Windows and Mac with the **Install app** button. Installed from Edge or Chrome, it also shows up under **Open with** for `.stl` and `.3mf` files.
 
 ## Features
 
@@ -24,15 +24,21 @@ A small 3D viewer for 3D-printing files. Drop in `.stl` or `.3mf` files (includi
 2. On github.com open the repo → **Settings → Pages** → *Source: Deploy from a branch* → Branch **main**, folder **/ (root)** → **Save**.
 3. After a minute the viewer is live at `https://dkrist.github.io/model-viewer/`.
 
-## Install it on a laptop
+## Install it on Windows or Mac
 
-1. Open the GitHub Pages address in **Microsoft Edge** or **Google Chrome**.
-2. Click the **Install** icon in the address bar (a screen with a down arrow; in Edge it may say **App available**). Or use the browser menu → **Apps → Install this site as an app**.
-3. It now has its own window, a Start menu entry, and works without internet.
+1. Open the GitHub Pages address in your browser.
+2. Click **Install app** in the side panel, then confirm.
+3. It now has its own window and icon, and works without internet.
 
-### Open STL / 3MF files from Explorer
+| Browser | What **Install app** does | Opens files from Explorer / Finder |
+|---|---|---|
+| Edge or Chrome, Windows or Mac | Opens the browser's install window | Yes |
+| Safari on Mac (macOS Sonoma 14 or later) | Shows the steps: **File → Add to Dock** | No, open files from inside the app |
+| Firefox | Says which browser to use instead | No |
 
-Right-click a `.stl` or `.3mf` → **Open with → Choose another app** → **Model Viewer**. The first time, the app asks permission to open the file; allow it. Bambu Studio stays your default for double-clicking unless you change it.
+### Open STL / 3MF files from Explorer or Finder
+
+Right-click a `.stl` or `.3mf` → **Open with → Choose another app** → **Model Viewer**. The first time, the app asks permission to open the file; allow it. Bambu Studio stays your default for double-clicking unless you change it. On a Mac, right-click the file in Finder → **Open With → Model Viewer**.
 
 ## Updating
 

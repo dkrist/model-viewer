@@ -53,6 +53,10 @@ Live: https://dkrist.github.io/model-viewer/ · Repo: https://github.com/dkrist/
   - The size readout always covers the whole model.
 - **Size readout:** world-space bounding box of visible parts, triangle count, signed-volume sum, and weight at 1.24 g/cm³ for solid PLA.
 - **Open with:** `launchQueue.setConsumer` takes file handles from the OS.
+- **Install button:** saves the browser's `beforeinstallprompt` event and calls `prompt()` on click. Each event works once.
+  - Safari and Firefox never send that event, so `installHelp` shows steps for the browser instead. The same steps appear in Edge and Chrome if the event hasn't arrived, for example when the app is already installed.
+  - Hidden when running as the installed app (`display-mode: standalone`) and on phones that don't offer an install.
+  - The real install window needs https or localhost, so it can't be tested from a local file.
 - **Service worker:** registered only on https and not inside claude.ai.
 
 ## Decisions and lessons

@@ -49,6 +49,10 @@ input[type=color]::-moz-color-swatch{border:0}
 #secMm{font:inherit;width:84px;padding:6px 8px;border:1px solid var(--line);border-radius:7px;background:transparent;color:var(--ink)}
 .part .n{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .part .t{color:var(--mute);font-size:11.5px}
+/* Install button and its steps: both stay hidden when the page is already running as the installed app */
+#install{width:100%;margin-top:6px}#install[hidden],#installBox[hidden]{display:none}
+#installBox{margin-top:8px;padding:10px 12px;border:1px solid var(--line);border-radius:7px;font-size:13px}
+#installBox ol{margin:6px 0;padding-left:20px}#installBox p{margin:6px 0 0;color:var(--mute);font-size:12px}
 #err div{font-size:12.5px;margin:6px 0;padding:6px 8px;border-radius:6px;background:rgba(192,57,43,.12);color:var(--err)}
 .foot{margin-top:auto;padding-top:14px;color:var(--mute);font-size:11.5px}
 @media (max-width:760px){body{flex-direction:column}aside{width:100%;height:50vh;border-left:0;border-top:1px solid var(--line)}}
@@ -57,6 +61,9 @@ input[type=color]::-moz-color-swatch{border:0}
 <aside>
 <h1>Model Viewer</h1><p class="sub">STL and 3MF, including Bambu Studio multicolor projects</p>
 <div class="g g2" style="margin-top:12px"><button class="pri" id="open">Open files…</button><button id="clear">Clear</button></div>
+<!-- Install: opens the browser's own install window, or shows the steps for browsers that don't allow that (Safari, Firefox). -->
+<button id="install" title="Add Model Viewer to this computer, with its own window and icon. Works without internet." hidden>Install app</button>
+<div id="installBox" role="status" hidden></div>
 <input type="file" id="fi" accept=".stl,.3mf" multiple hidden>
 <div id="err"></div>
 <h2>Views</h2>
@@ -346,6 +353,38 @@ addEventListener('drop',e=>{e.preventDefault();dragN=0;document.body.classList.r
 addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;if(e.key==='f'||e.key==='F')fit();if(e.key==='w'||e.key==='W'){$('wire').checked=!$('wire').checked;setWire();}});
 // opened from Explorer ("Open with" on the installed app)
 if('launchQueue' in window){launchQueue.setConsumer(async p=>{if(p.files&&p.files.length){const fs=[];for(const h of p.files)fs.push(await h.getFile());openFiles(fs);}});}
+// ---------- install button ----------
+// Chrome and Edge (Windows and Mac) hand us an install event, which lets our button open their install window.
+// Safari and Firefox don't, so there the button shows the steps for that browser instead.
+const UA=navigator.userAgent;
+const isMac=/Macintosh/.test(UA)&&navigator.maxTouchPoints<2;// iPads also call themselves Macintosh, but have touch screens
+const isWin=/Windows NT/.test(UA);
+const asApp=matchMedia('(display-mode: standalone)');// true when running as the installed app
+let installEvent=null;// the browser's saved install event; each one can only be used once
+// Where to find the app afterwards, and how to open files with it
+const findIt=isMac?'Spotlight or your Applications folder':isWin?'the Start menu':'your apps menu';
+const openWith=isMac?'In Finder, right-click an .stl or .3mf file, then choose Open With > Model Viewer.':'Right-click an .stl or .3mf file, then choose Open with > Model Viewer.';
+// Pick the steps for this browser. Edge must be checked before Chrome, because Edge's name also contains "Chrome".
+function installHelp(){
+ const already=`Already installed? Open it from ${findIt}.`;
+ if(/Edg\//.test(UA))return{title:'Install with Edge',steps:['Open the … menu at the top right.','Choose More tools > Apps > Install this site as an app.','Click Install.'],note:already};
+ if(/Firefox\//.test(UA))return isMac?{title:"Firefox on a Mac can't install apps",steps:['Open this page in Safari, Chrome or Edge.','Click Install app there.'],note:'You can also keep using this page without installing.'}
+  :{title:isWin?'Install with Edge':'Install with Chrome or Edge',steps:[`Open this page in ${isWin?'Microsoft Edge, which comes with Windows':'Chrome or Edge'}.`,'Click Install app there.'],note:"Apps installed from Firefox can't open .stl and .3mf files from a right-click."};
+ if(/Chrome\//.test(UA))return{title:'Install with Chrome',steps:['Open the ⋮ menu at the top right.','Choose Cast, save, and share > Install page as app.','Click Install.'],note:already};
+ return{title:'Install with Safari',steps:['In the menu bar, choose File > Add to Dock.','Click Add.'],note:"Needs macOS Sonoma 14 or later. In the Safari version, open files from inside the app. To open them from Finder, install with Chrome or Edge instead."};}
+// Fill the box under the button with a title, optional numbered steps and a note
+function showInstallBox({title,steps=[],note}){const box=$('installBox');
+ box.innerHTML=`<b>${esc(title)}</b>${steps.length?`<ol>${steps.map(s=>`<li>${esc(s)}</li>`).join('')}</ol>`:''}<p>${esc(note)}</p>`;box.hidden=false;}
+// Show the button on computers, and on phones only if the browser offers an install. Never inside the installed app.
+function updateInstall(){const computer=isMac||isWin||(/Linux/.test(UA)&&!/Android/.test(UA));
+ $('install').hidden=asApp.matches||!(computer||installEvent);}
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEvent=e;$('installBox').hidden=true;updateInstall();});
+addEventListener('appinstalled',()=>{installEvent=null;$('install').hidden=true;showInstallBox({title:'Model Viewer is installed',note:`Open it from ${findIt}. ${openWith}`});});
+asApp.addEventListener('change',updateInstall);
+$('install').onclick=async()=>{
+ if(installEvent){const e=installEvent;installEvent=null;await e.prompt();return;}
+ if($('installBox').hidden)showInstallBox(installHelp());else $('installBox').hidden=true;};// a second click closes the steps
+updateInstall();
 // offline support when hosted (GitHub Pages)
 if('serviceWorker' in navigator&&location.protocol==='https:'&&!/claude/.test(location.hostname)){navigator.serviceWorker.register('sw.js').catch(()=>{});}
 updateSection();partsList();status();setView('iso');
