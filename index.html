@@ -9,8 +9,11 @@
 <style>
 :root{--bg:#f4f3ef;--panel:#fff;--ink:#22221f;--mute:#6b6a64;--line:#dddbd2;--acc:#1d9e75;--err:#c0392b}
 @media (prefers-color-scheme:dark){:root{--bg:#1c1c1a;--panel:#262624;--ink:#ecebe6;--mute:#a3a29b;--line:#3a3a36}}
-*{box-sizing:border-box}html,body{height:100%}body{margin:0;font:14px/1.45 system-ui,-apple-system,Segoe UI,sans-serif;background:var(--bg);color:var(--ink);display:flex}
-#v{flex:1;position:relative;min-width:0}#v canvas{display:block}
+*{box-sizing:border-box}html,body{height:100%}body{margin:0;font:14px/1.45 system-ui,-apple-system,Segoe UI,sans-serif;background:var(--bg);color:var(--ink)}
+/* FIX 2026-12-31: browser extensions add their own boxes to the page, which squeezed the layout and hid the side panel.
+   The viewer now has its own frame, so anything added outside #app can't move it. */
+#app{position:fixed;inset:0;display:flex}
+#v{flex:1;position:relative;min-width:0;min-height:0;overflow:hidden}#v canvas{display:block}
 #stat{position:absolute;left:14px;top:12px;font-size:13px;color:var(--mute);pointer-events:none}
 #drop{position:absolute;inset:16px;border:2px dashed var(--line);border-radius:14px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;color:var(--mute);text-align:center;pointer-events:none}
 #drop b{color:var(--ink);font-size:17px;font-weight:600}
@@ -64,8 +67,10 @@ input[type=color]::-moz-color-swatch{border:0}
 #help kbd{font:inherit;font-size:12px;padding:0 6px;border:1px solid var(--mute);border-radius:4px}
 #err div{font-size:12.5px;margin:6px 0;padding:6px 8px;border-radius:6px;background:rgba(192,57,43,.12);color:var(--err)}
 .foot{margin-top:auto;padding-top:14px;color:var(--mute);font-size:11.5px}
-@media (max-width:760px){body{flex-direction:column}aside{width:100%;height:50vh;border-left:0;border-top:1px solid var(--line)}}
+@media (max-width:760px){#app{flex-direction:column}aside{width:100%;height:50vh;border-left:0;border-top:1px solid var(--line)}}
 </style></head><body>
+<!-- The whole viewer sits in #app: the 3D view on the left and the side panel on the right -->
+<div id="app">
 <div id="v"><div id="drop"><b>Drop STL or 3MF files here</b><span>or use Open files. Nothing is uploaded; files stay on this computer.</span></div><div id="stat"></div></div>
 <aside>
 <div class="head"><h1>Model Viewer</h1><button id="helpBtn" title="How to use Model Viewer (? key)">Help</button></div><p class="sub">STL and 3MF, including Bambu Studio multicolor projects</p>
@@ -100,6 +105,7 @@ input[type=color]::-moz-color-swatch{border:0}
 <h2>Parts</h2><div id="parts"></div>
 <div class="foot">Drag to rotate · scroll to zoom · right-drag to pan · <b>F</b> fit · <b>W</b> wireframe · <b>?</b> help<br>Volume and weight assume solid PLA (1.24 g/cm³); real prints with infill weigh less.</div>
 </aside>
+</div>
 <!-- Help: a short guide in its own window. The full printable guide is guide.pdf, built from docs/guide. Update both when a feature changes. -->
 <dialog id="help" aria-labelledby="helpTitle">
 <div class="helpbar"><h1 id="helpTitle">Model Viewer help</h1><a class="btn" href="guide.pdf" target="_blank" rel="noopener" title="Open the full guide as a PDF, ready to print or save">Printable guide (PDF)</a><button id="helpClose" class="pri">Close</button></div>
@@ -1594,7 +1600,8 @@ const bedGrp=new THREE.Group();scene.add(bedGrp);
 const PALETTE=['#9a9a96','#3fbf5f','#4f86e0','#e8933a','#9a6fd6','#d65f6f','#2fb5b5','#c9b23a'];
 let files=[];// {name, objects:[{name, parts:[{name, geo, color, mesh, tri, vol}], group}], group}
 function size(){const w=wrap.clientWidth,h=wrap.clientHeight;R.setSize(w,h);cam.aspect=w/h;cam.updateProjectionMatrix();}
-addEventListener('resize',size);size();
+// FIX 2026-12-31: watch the view itself, not just the window, so the 3D picture never outgrows its space and covers the panel
+new ResizeObserver(size).observe(wrap);size();
 (function loop(){ctl.update();bedGrp.visible=$('bed').checked&&cam.position.z>bedGrp.position.z+0.5;R.render(scene,cam);requestAnimationFrame(loop);})();
 
 // ---------- zip ----------
@@ -1843,7 +1850,7 @@ $('help').onclick=e=>{if(e.target===$('help'))$('help').close();};
 if('launchQueue' in window){launchQueue.setConsumer(async p=>{if(p.files&&p.files.length){const fs=[];for(const h of p.files)fs.push(await h.getFile());openFiles(fs);}});}
 // ---------- version ----------
 // tools/build.py replaces both values: the version comes from sw.js, and the release time is when the page was built
-const APP_VERSION='7',RELEASED='2026-12-31T18:34:04Z';
+const APP_VERSION='8',RELEASED='2026-12-31T18:40:16Z';
 $('aboutVersion').textContent=APP_VERSION;
 // Show the release time in the reader's own time zone, for example "December 31, 2026 at 1:45 PM EST"
 $('aboutReleased').textContent=new Date(RELEASED).toLocaleString('en-US',{year:'numeric',month:'long',day:'numeric',hour:'numeric',minute:'2-digit',timeZoneName:'short'});

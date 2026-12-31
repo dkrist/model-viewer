@@ -78,6 +78,8 @@ Live: https://dkrist.github.io/model-viewer/ · Repo: https://github.com/dkrist/
 - **Edge install.** File handling only registers if the install completes and you click **Allow** on the app prompt. David's first attempt didn't finish; the second worked (seen in `edge://apps`).
 - **Explorer preview pane.** An installed web app can't be a Windows preview handler. That needs a native COM add-in: see ROADMAP.
 
+- **Browser extensions add boxes to the page.** With the layout on `body`, one squeezed the view and the 3D picture covered the side panel (seen in David's Chrome). Keep the layout inside `#app`, never on `body`.
+
 ## Test files and known-good values
 
 | File | Expect |
