@@ -66,6 +66,10 @@ input[type=color]::-moz-color-swatch{border:0}
 #help td{padding:5px 0;vertical-align:top;color:var(--ink);text-align:left}#help td:first-child{width:36%;padding-right:14px;font-weight:600}
 #help kbd{font:inherit;font-size:12px;padding:0 6px;border:1px solid var(--mute);border-radius:4px}
 #err div{font-size:12.5px;margin:6px 0;padding:6px 8px;border-radius:6px;background:rgba(192,57,43,.12);color:var(--err)}
+/* Messages about the browser itself, and the buttons in the "make it the default app" offer */
+#envMsg div{font-size:12.5px;margin:8px 0 0;padding:8px 10px;border-radius:6px;background:rgba(192,57,43,.12);color:var(--err)}
+.offerbar{display:flex;gap:6px;margin-top:8px}.offerbar .btn{flex:1;text-align:center}
+#help .ok{color:var(--acc)}#help .problem{color:var(--err)}#help .ok,#help .note,#help .problem{font-weight:600}
 .foot{margin-top:auto;padding-top:14px;color:var(--mute);font-size:11.5px}
 @media (max-width:760px){#app{flex-direction:column}aside{width:100%;height:50vh;border-left:0;border-top:1px solid var(--line)}}
 </style></head><body>
@@ -75,6 +79,8 @@ input[type=color]::-moz-color-swatch{border:0}
 <aside>
 <div class="head"><h1>Model Viewer</h1><button id="helpBtn" title="How to use Model Viewer (? key)">Help</button></div><p class="sub">STL and 3MF, including Bambu Studio multicolor projects</p>
 <div class="g g2" style="margin-top:12px"><button class="pri" id="open">Open files…</button><button id="clear">Clear</button></div>
+<!-- Shown only when this browser is missing something Model Viewer needs -->
+<div id="envMsg" role="alert"></div>
 <!-- Install: opens the browser's own install window, or shows the steps for browsers that don't allow that (Safari, Firefox). -->
 <button id="install" title="Add Model Viewer to this computer, with its own window and icon. Works without internet." hidden>Install app</button>
 <div id="installBox" role="status" hidden></div>
@@ -139,9 +145,13 @@ input[type=color]::-moz-color-swatch{border:0}
 <tr><td>Windows 11</td><td>Open <b>Settings</b> &gt; <b>Apps</b> &gt; <b>Default apps</b>, type the file type and select the result. Choose <b>Model Viewer</b>, then click <b>Set default</b>.</td></tr>
 <tr><td>Mac</td><td>Click a file in Finder, then <b>File</b> &gt; <b>Get Info</b>. Under <b>Open with</b>, choose <b>Model Viewer</b>, then click <b>Change All</b>.</td></tr>
 </table>
+<p id="defaultLink" style="margin:12px 0" hidden><a class="btn" href="ms-settings:defaultapps">Open Default apps in Windows</a></p>
 <p>If you're asked whether Model Viewer may open the file, click <b>Allow</b>. To keep your slicer as the default, skip this. You can still right-click a file and use <b>Open with</b>.</p>
 <h2>Your files stay private</h2>
 <p>Files open on this computer only. Nothing is uploaded, and your original files are never changed.</p>
+<!-- Browser check: the rows are filled in by the script each time Help opens -->
+<h2>Browser check</h2>
+<table id="envTable"></table>
 <!-- About: the version and release time are filled in by the script, from the values tools/build.py puts there -->
 <h2>About this version</h2>
 <table>
@@ -1583,7 +1593,11 @@ input[type=color]::-moz-color-swatch{border:0}
 // ================= viewer =================
 const $=id=>document.getElementById(id);
 const dark=matchMedia('(prefers-color-scheme: dark)').matches,wrap=$('v');
-const R=new THREE.WebGLRenderer({antialias:true});R.setPixelRatio(devicePixelRatio);R.setClearColor(dark?0x1c1c1a:0xf4f3ef);wrap.appendChild(R.domElement);
+// Without 3D graphics support the renderer can't start. Use a stand-in that draws nothing, so the panel and Help still work.
+let has3D=true,R;
+try{R=new THREE.WebGLRenderer({antialias:true});}
+catch(e){has3D=false;R={domElement:document.createElement('canvas'),setPixelRatio(){},setClearColor(){},setSize(){},render(){}};}
+R.setPixelRatio(devicePixelRatio);R.setClearColor(dark?0x1c1c1a:0xf4f3ef);wrap.appendChild(R.domElement);
 const scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(35,1,0.1,20000);cam.up.set(0,0,1);
 const ctl=new THREE.OrbitControls(cam,R.domElement);ctl.enableDamping=true;
 scene.add(new THREE.HemisphereLight(0xffffff,0x606058,0.75));
@@ -1809,7 +1823,7 @@ function setView(k){if(k!=='fit')curV=k;const b=bounds()||new THREE.Box3(new THR
 const fit=()=>setView('fit');
 function status(){const n=files.reduce((t,f)=>t+f.objects.reduce((u,o)=>u+o.parts.length,0),0);
  $('stat').textContent=files.length?`${files.length} file${files.length>1?'s':''} · ${n} part${n!==1?'s':''}`:'';$('drop').style.display=files.length?'none':'flex';}
-async function openFiles(list){$('help').close();// show the model, not the guide, when a file is dropped or opened from Explorer
+async function openFiles(list){closeOffer();$('help').close();// show the model, not the guide, when a file is dropped or opened from Explorer
  $('err').innerHTML='';const errs=[];
  for(const file of list){try{const buf=await file.arrayBuffer();const nm=file.name;let fl;
    if(/\.3mf$/i.test(nm))fl=await load3MF(nm,buf);else if(/\.stl$/i.test(nm))fl=loadSTL(nm,buf);else{errs.push(`${nm}: only .stl and .3mf files are supported.`);continue;}
@@ -1842,7 +1856,7 @@ addEventListener('keydown',e=>{if($('help').open)return;if(e.key==='?'){e.preven
  if(e.target.tagName==='INPUT')return;if(e.key==='f'||e.key==='F')fit();if(e.key==='w'||e.key==='W'){$('wire').checked=!$('wire').checked;setWire();}});
 // ---------- help ----------
 // showModal keeps the keyboard inside the guide and puts it back on the Help button afterwards. Always start at the top.
-function openHelp(){$('help').showModal();$('help').scrollTop=0;}
+function openHelp(){showChecks();$('help').showModal();$('help').scrollTop=0;}
 $('helpBtn').onclick=openHelp;$('helpClose').onclick=()=>$('help').close();
 // A click on the dimmed area counts as a click on the dialog itself, outside its contents
 $('help').onclick=e=>{if(e.target===$('help'))$('help').close();};
@@ -1850,7 +1864,7 @@ $('help').onclick=e=>{if(e.target===$('help'))$('help').close();};
 if('launchQueue' in window){launchQueue.setConsumer(async p=>{if(p.files&&p.files.length){const fs=[];for(const h of p.files)fs.push(await h.getFile());openFiles(fs);}});}
 // ---------- version ----------
 // tools/build.py replaces both values: the version comes from sw.js, and the release time is when the page was built
-const APP_VERSION='8',RELEASED='2026-12-31T18:42:41Z';
+const APP_VERSION='9',RELEASED='2026-12-31T18:45:29Z';
 $('aboutVersion').textContent=APP_VERSION;
 // Show the release time in the reader's own time zone, for example "December 31, 2026 at 1:45 PM EST"
 $('aboutReleased').textContent=new Date(RELEASED).toLocaleString('en-US',{year:'numeric',month:'long',day:'numeric',hour:'numeric',minute:'2-digit',timeZoneName:'short'});
@@ -1863,6 +1877,9 @@ const UA=navigator.userAgent;
 const isMac=/Macintosh/.test(UA)&&navigator.maxTouchPoints<2;// iPads also call themselves Macintosh, but have touch screens
 const isWin=/Windows NT/.test(UA);
 const asApp=matchMedia('(display-mode: standalone)');// true when running as the installed app
+let offerOpen=false;// true while the "make it the default app" offer is on screen
+// Edge and Chrome on computers let an installed app open files from Explorer or Finder. This checks for that feature.
+const canOpenFiles='launchQueue' in window&&'LaunchParams' in window&&'files' in LaunchParams.prototype&&(isMac||isWin||(/Linux/.test(UA)&&!/Android/.test(UA)));
 let installEvent=null;// the browser's saved install event; each one can only be used once
 // Where to find the app afterwards, and how to open files with it
 const findIt=isMac?'Spotlight or your Applications folder':isWin?'the Start menu':'your apps menu';
@@ -1887,12 +1904,55 @@ function showInstallBox({title,steps=[],note,link}){const box=$('installBox');
 function updateInstall(){const computer=isMac||isWin||(/Linux/.test(UA)&&!/Android/.test(UA));
  $('install').hidden=asApp.matches||!(computer||installEvent);}
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEvent=e;$('installBox').hidden=true;updateInstall();});
-addEventListener('appinstalled',()=>{installEvent=null;$('install').hidden=true;showInstallBox({title:'Model Viewer is installed',note:`Open it from ${findIt}. ${openWith}`});});
-asApp.addEventListener('change',()=>{updateInstall();updateRunning();});
+addEventListener('appinstalled',()=>{installEvent=null;$('install').hidden=true;
+ if(canOpenFiles&&!offerDone())showOffer(true);else showInstallBox({title:'Model Viewer is installed',note:`Open it from ${findIt}. ${openWith}`});});
+asApp.addEventListener('change',()=>{updateInstall();updateRunning();if(asApp.matches&&offerOpen)rememberOffer();});
 $('install').onclick=async()=>{
  if(installEvent){const e=installEvent;installEvent=null;await e.prompt();return;}
  if($('installBox').hidden)showInstallBox(installHelp());else $('installBox').hidden=true;};// a second click closes the steps
 updateInstall();updateRunning();
+// ---------- offer to open .stl and .3mf files by default ----------
+// A web page can't read or change the default app, so this only offers the steps. On Windows a link opens the right settings page.
+// It appears once: after installing, or the first time the installed app runs. Help keeps the same steps for later.
+function offerDone(){try{return localStorage.getItem('model-viewer-default-offer')==='done';}catch(e){return false;}}
+function rememberOffer(){try{localStorage.setItem('model-viewer-default-offer','done');}catch(e){}}// storage can be blocked; then it may show again
+function closeOffer(){if(offerOpen){offerOpen=false;$('installBox').hidden=true;rememberOffer();}}
+function showOffer(justInstalled){offerOpen=true;const box=$('installBox');
+ const steps=isMac?['Click an .stl file in Finder, then choose File > Get Info.','Under Open with, choose Model Viewer, then click Change All.','Do the same for a .3mf file.']
+  :['Open Default apps in Settings.','Type .stl and select the result.','Choose Model Viewer, then click Set default.','Do the same for .3mf.'];
+ box.innerHTML=`${justInstalled?`<b>Model Viewer is installed</b><p>Open it from ${esc(findIt)}.</p><br>`:''}<b>Open .stl and .3mf files with Model Viewer?</b>
+  <p>Then a double-click opens them here. Skip this to keep your slicer as the default.</p><ol>${steps.map(s=>`<li>${esc(s)}</li>`).join('')}</ol>
+  <div class="offerbar">${isWin?'<a class="btn" id="offerOpenSettings" href="ms-settings:defaultapps">Open Default apps</a>':''}<button id="offerNo">${isWin?'No thanks':'Close'}</button></div>`;
+ box.hidden=false;$('offerNo').onclick=closeOffer;
+ if(isWin)$('offerOpenSettings').onclick=rememberOffer;}// keep the steps on screen while Settings is open
+$('defaultLink').hidden=!(isWin&&canOpenFiles);
+if(asApp.matches&&canOpenFiles&&!offerDone()){showOffer(false);rememberOffer();}
+// ---------- browser check ----------
+// Looks for what Model Viewer needs. state is ok, note (works, with a limit) or problem (something won't work).
+const canUnzip=(()=>{try{new DecompressionStream('deflate-raw');return true;}catch(e){return false;}})();// .3mf files are zip files
+// Ask for a second 3D context that refuses slow software drawing. If only that one fails, 3D works but slowly.
+const fast3D=has3D&&(()=>{const g=document.createElement('canvas').getContext('webgl',{failIfMajorPerformanceCaveat:true});
+ if(!g)return false;const x=g.getExtension('WEBGL_lose_context');if(x)x.loseContext();return true;})();
+const ACCEL="Turn on graphics acceleration in your browser's settings, then restart the browser.";
+function browserChecks(){const list=[],add=(name,state,text)=>list.push({name,state,text});
+ if(!has3D)add('3D graphics','problem',`This browser can't draw 3D models. ${ACCEL} If that doesn't help, try another browser.`);
+ else if(!fast3D)add('3D graphics','note',`Working, but may be slow. ${ACCEL}`);
+ else add('3D graphics','ok','Working');
+ if(canUnzip)add('.3mf files','ok','This browser can read them');
+ else add('.3mf files','problem',"This browser is too old to read .3mf files. Update it, or use Edge or Chrome. You can still open .stl files.");
+ if(fromDisk)add('This copy','note',`Saved file, so it can't be installed or update itself. Use ${LIVE.replace('https://','')} instead.`);
+ else add('This copy','ok',location.href.startsWith(LIVE)?'The live app, which updates itself':'Opened from a website');
+ if(asApp.matches)add('Install','ok','Installed');
+ else if(installEvent)add('Install','ok','Ready. Click Install app.');
+ else add('Install','note',fromDisk?'Not possible from a saved file':/Chrome\//.test(UA)?'Not offered by the browser. The app may already be installed, this may be a private window, or your work or school may block installs.':'Click Install app to see the steps for this browser.');
+ const where=isMac?'Finder':isWin?'File Explorer':'your file manager';
+ if(canOpenFiles)add('Open from '+where,'ok',asApp.matches?'Supported':'Supported once the app is installed');
+ else add('Open from '+where,'note','Not supported by this browser. Install with Edge or Chrome on a computer, or open files from inside the app.');
+ return list;}
+function showChecks(){const word={ok:'OK',note:'Note',problem:'Problem'};
+ $('envTable').innerHTML=browserChecks().map(c=>`<tr><td>${esc(c.name)}</td><td><span class="${c.state}">${word[c.state]}:</span> ${esc(c.text)}</td></tr>`).join('');}
+// On the main screen, speak up only about real problems
+$('envMsg').innerHTML=browserChecks().filter(c=>c.state==='problem').map(c=>`<div>${esc(c.text)}</div>`).join('');
 // offline support when hosted (GitHub Pages)
 if('serviceWorker' in navigator&&location.protocol==='https:'&&!/claude/.test(location.hostname)){navigator.serviceWorker.register('sw.js').catch(()=>{});}
 updateSection();partsList();status();setView('iso');

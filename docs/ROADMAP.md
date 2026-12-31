@@ -31,6 +31,11 @@
 
 - Fixed the side panel disappearing when a browser extension adds its own box to the page
 
+## Done (v9, Dec 2026)
+
+- Browser check in Help, with a message on the main screen only for problems
+- One-time offer to open `.stl` and `.3mf` files with Model Viewer after installing
+
 ## Next: Windows Explorer preview-pane add-in (planned, not started)
 
 **Goal:** select an `.stl` or `.3mf` in File Explorer and see a rotatable 3D preview in the preview pane (Alt+P), with Bambu filament colours. That's what Microsoft's 3D Viewer used to do before it was retired.
