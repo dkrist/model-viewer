@@ -57,6 +57,12 @@ Live: https://dkrist.github.io/model-viewer/ · Repo: https://github.com/dkrist/
   - Safari and Firefox never send that event, so `installHelp` shows steps for the browser instead. The same steps appear in Edge and Chrome if the event hasn't arrived, for example when the app is already installed.
   - Hidden when running as the installed app (`display-mode: standalone`) and on phones that don't offer an install.
   - The real install window needs https or localhost, so it can't be tested from a local file.
+- **Help:** a `<dialog id="help">` with a short guide. Update its text, and the PDF, whenever a feature changes.
+  - Opens from the Help button or the `?` key. Opening a file closes it.
+- **Printable guide:** `guide.pdf` (US Letter), built from `docs/guide/guide.html` by `tools/build_guide.py`.
+  - The running heads and page numbers are CSS `@page` margin boxes, which need Edge or Chrome 131 or later.
+  - The page numbers in the contents list are typed in by hand, because the browser can't fill them in. Check them after each build.
+  - The pictures show a made-up sample box, not a real project.
 - **Service worker:** registered only on https and not inside claude.ai.
 
 ## Decisions and lessons
@@ -83,6 +89,7 @@ Live: https://dkrist.github.io/model-viewer/ · Repo: https://github.com/dkrist/
 
 1. Edit `src/app.html`.
 2. Run `python tools/build.py`.
+   If the guide changed, also run `python tools/build_guide.py`.
 3. Bump `VERSION` in `sw.js`.
 4. Test locally: open `index.html` in a browser and load the test files.
 5. Commit and push to `main`. Pages redeploys in about a minute, and installed apps update next time they open online.

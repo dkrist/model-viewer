@@ -53,13 +53,22 @@ input[type=color]::-moz-color-swatch{border:0}
 #install{width:100%;margin-top:6px}#install[hidden],#installBox[hidden]{display:none}
 #installBox{margin-top:8px;padding:10px 12px;border:1px solid var(--line);border-radius:7px;font-size:13px}
 #installBox ol{margin:6px 0;padding-left:20px}#installBox p{margin:6px 0 0;color:var(--mute);font-size:12px}
+/* Help: a small button beside the app name opens a guide window. ::backdrop is the dimmed area behind it. */
+.head{display:flex;align-items:center;justify-content:space-between;gap:8px}.head button{padding:4px 12px;font-size:13px}
+#help{width:min(660px,calc(100vw - 32px));max-height:calc(100vh - 48px);padding:0;border:1px solid var(--line);border-radius:12px;background:var(--panel);color:var(--ink);overflow:auto}
+#help::backdrop{background:rgba(0,0,0,.45)}
+.helpbar{position:sticky;top:0;display:flex;align-items:center;gap:8px;padding:14px 22px;background:var(--panel);border-bottom:1px solid var(--line)}
+.helpbar h1{flex:1}.btn{padding:7px 10px;border:1px solid var(--line);border-radius:7px;color:var(--ink);text-decoration:none}.btn:hover{border-color:var(--acc)}.helpbody{padding:4px 22px 20px}
+#help ol{margin:0;padding-left:20px}#help li{margin:4px 0}#help p{margin:6px 0}
+#help td{padding:5px 0;vertical-align:top;color:var(--ink);text-align:left}#help td:first-child{width:36%;padding-right:14px;font-weight:600}
+#help kbd{font:inherit;font-size:12px;padding:0 6px;border:1px solid var(--mute);border-radius:4px}
 #err div{font-size:12.5px;margin:6px 0;padding:6px 8px;border-radius:6px;background:rgba(192,57,43,.12);color:var(--err)}
 .foot{margin-top:auto;padding-top:14px;color:var(--mute);font-size:11.5px}
 @media (max-width:760px){body{flex-direction:column}aside{width:100%;height:50vh;border-left:0;border-top:1px solid var(--line)}}
 </style></head><body>
 <div id="v"><div id="drop"><b>Drop STL or 3MF files here</b><span>or use Open files. Nothing is uploaded; files stay on this computer.</span></div><div id="stat"></div></div>
 <aside>
-<h1>Model Viewer</h1><p class="sub">STL and 3MF, including Bambu Studio multicolor projects</p>
+<div class="head"><h1>Model Viewer</h1><button id="helpBtn" title="How to use Model Viewer (? key)">Help</button></div><p class="sub">STL and 3MF, including Bambu Studio multicolor projects</p>
 <div class="g g2" style="margin-top:12px"><button class="pri" id="open">Open files…</button><button id="clear">Clear</button></div>
 <!-- Install: opens the browser's own install window, or shows the steps for browsers that don't allow that (Safari, Firefox). -->
 <button id="install" title="Add Model Viewer to this computer, with its own window and icon. Works without internet." hidden>Install app</button>
@@ -89,8 +98,46 @@ input[type=color]::-moz-color-swatch{border:0}
 <label style="font-size:12px;color:var(--mute)" title="Slide to move the parts away from each other and see how they fit together">Explode parts<input type="range" id="ex" min="0" max="100" value="0"></label>
 <h2>Size</h2><table id="info"><tr><td>Nothing loaded</td><td></td></tr></table>
 <h2>Parts</h2><div id="parts"></div>
-<div class="foot">Drag to rotate · scroll to zoom · right-drag to pan · <b>F</b> fit · <b>W</b> wireframe<br>Volume and weight assume solid PLA (1.24 g/cm³); real prints with infill weigh less.</div>
+<div class="foot">Drag to rotate · scroll to zoom · right-drag to pan · <b>F</b> fit · <b>W</b> wireframe · <b>?</b> help<br>Volume and weight assume solid PLA (1.24 g/cm³); real prints with infill weigh less.</div>
 </aside>
+<!-- Help: a short guide in its own window. The full printable guide is guide.pdf, built from docs/guide. Update both when a feature changes. -->
+<dialog id="help" aria-labelledby="helpTitle">
+<div class="helpbar"><h1 id="helpTitle">Model Viewer help</h1><a class="btn" href="guide.pdf" target="_blank" rel="noopener" title="Open the full guide as a PDF, ready to print or save">Printable guide (PDF)</a><button id="helpClose" class="pri">Close</button></div>
+<div class="helpbody">
+<h2>First steps</h2>
+<ol>
+<li>Drag an .stl or .3mf file onto the window, or click <b>Open files…</b></li>
+<li>Drag on the model to turn it, and scroll to zoom.</li>
+<li>Click <b>Fit</b> if you lose sight of the model.</li>
+<li>Pick a swatch under <b>Model color</b>.</li>
+<li>Tick <b>Section view</b> to look inside.</li>
+</ol>
+<h2>Move the view</h2>
+<table>
+<tr><td>Turn</td><td>Drag with the left mouse button, or with one finger on a touch screen</td></tr>
+<tr><td>Zoom</td><td>Scroll, or pinch on a touch screen</td></tr>
+<tr><td>Slide sideways</td><td>Drag with the right mouse button, or hold <kbd>Shift</kbd> and drag</td></tr>
+<tr><td>Keys</td><td><kbd>F</kbd> fit, <kbd>W</kbd> wireframe, <kbd>?</kbd> help</td></tr>
+</table>
+<h2>Look closer</h2>
+<table>
+<tr><td>Color the whole model</td><td>Pick a swatch or <b>Custom color…</b> The app uses it again for the next .stl file. <b>Reset to original</b> brings back the file's own colors.</td></tr>
+<tr><td>Color or hide one part</td><td>In the <b>Parts</b> list, click the color square to recolor a part, or untick its box to hide it.</td></tr>
+<tr><td>Look inside</td><td>Tick <b>Section view</b>, choose a direction (X, Y or Z), then move the slider or type a position in mm. <b>Flip side</b> shows the other half.</td></tr>
+<tr><td>Pull parts apart</td><td>Move the <b>Explode parts</b> slider. This needs a file with more than one part.</td></tr>
+<tr><td>Check the size</td><td>The <b>Size</b> table shows the size in mm. The weight is for solid PLA, so a print with infill weighs less.</td></tr>
+</table>
+<h2>Open files with a double-click</h2>
+<p>First install Model Viewer from Edge or Chrome. Then make it the default app, once for .stl and once for .3mf:</p>
+<table>
+<tr><td>Windows 11</td><td>Open <b>Settings</b> &gt; <b>Apps</b> &gt; <b>Default apps</b>, type the file type and select the result. Choose <b>Model Viewer</b>, then click <b>Set default</b>.</td></tr>
+<tr><td>Mac</td><td>Click a file in Finder, then <b>File</b> &gt; <b>Get Info</b>. Under <b>Open with</b>, choose <b>Model Viewer</b>, then click <b>Change All</b>.</td></tr>
+</table>
+<p>If you're asked whether Model Viewer may open the file, click <b>Allow</b>. To keep your slicer as the default, skip this. You can still right-click a file and use <b>Open with</b>.</p>
+<h2>Your files stay private</h2>
+<p>Files open on this computer only. Nothing is uploaded, and your original files are never changed.</p>
+</div>
+</dialog>
 <script>/*__THREE__*/</script>
 <script>/*__ORBIT__*/</script>
 <script>/*__STL__*/</script>
@@ -323,7 +370,8 @@ function setView(k){if(k!=='fit')curV=k;const b=bounds()||new THREE.Box3(new THR
 const fit=()=>setView('fit');
 function status(){const n=files.reduce((t,f)=>t+f.objects.reduce((u,o)=>u+o.parts.length,0),0);
  $('stat').textContent=files.length?`${files.length} file${files.length>1?'s':''} · ${n} part${n!==1?'s':''}`:'';$('drop').style.display=files.length?'none':'flex';}
-async function openFiles(list){$('err').innerHTML='';const errs=[];
+async function openFiles(list){$('help').close();// show the model, not the guide, when a file is dropped or opened from Explorer
+ $('err').innerHTML='';const errs=[];
  for(const file of list){try{const buf=await file.arrayBuffer();const nm=file.name;let fl;
    if(/\.3mf$/i.test(nm))fl=await load3MF(nm,buf);else if(/\.stl$/i.test(nm))fl=loadSTL(nm,buf);else{errs.push(`${nm}: only .stl and .3mf files are supported.`);continue;}
    addFile(fl);}catch(e){console.error(e);errs.push(`${file.name}: ${e.message||e}`);}}
@@ -350,7 +398,15 @@ let dragN=0;addEventListener('dragenter',e=>{e.preventDefault();dragN++;document
 addEventListener('dragleave',e=>{dragN--;if(dragN<=0){dragN=0;document.body.classList.remove('dragging');}});
 addEventListener('dragover',e=>e.preventDefault());
 addEventListener('drop',e=>{e.preventDefault();dragN=0;document.body.classList.remove('dragging');if(e.dataTransfer.files.length)openFiles([...e.dataTransfer.files]);});
-addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;if(e.key==='f'||e.key==='F')fit();if(e.key==='w'||e.key==='W'){$('wire').checked=!$('wire').checked;setWire();}});
+// Keyboard shortcuts. While Help is open they are ignored (Esc closes Help; the browser does that itself).
+addEventListener('keydown',e=>{if($('help').open)return;if(e.key==='?'){e.preventDefault();openHelp();return;}
+ if(e.target.tagName==='INPUT')return;if(e.key==='f'||e.key==='F')fit();if(e.key==='w'||e.key==='W'){$('wire').checked=!$('wire').checked;setWire();}});
+// ---------- help ----------
+// showModal keeps the keyboard inside the guide and puts it back on the Help button afterwards. Always start at the top.
+function openHelp(){$('help').showModal();$('help').scrollTop=0;}
+$('helpBtn').onclick=openHelp;$('helpClose').onclick=()=>$('help').close();
+// A click on the dimmed area counts as a click on the dialog itself, outside its contents
+$('help').onclick=e=>{if(e.target===$('help'))$('help').close();};
 // opened from Explorer ("Open with" on the installed app)
 if('launchQueue' in window){launchQueue.setConsumer(async p=>{if(p.files&&p.files.length){const fs=[];for(const h of p.files)fs.push(await h.getFile());openFiles(fs);}});}
 // ---------- install button ----------

@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<!-- Source of the printable user guide (guide.pdf in the repo root), laid out for US Letter paper.
+     Edit this file, then run:  python tools/build_guide.py
+     Each section starts on a new page. After adding or moving one, check the page numbers in the contents list. -->
+<html lang="en"><head><meta charset="utf-8"><title>Model Viewer User Guide</title>
+<style>
+/* ---- Page setup: the @page boxes hold the running heads and page numbers. Each section has its own named page,
+   because that is how the running head on the right can show the section's name. ---- */
+@page{size:letter;margin:0.95in 0.85in 0.85in;
+ @top-left{content:"Model Viewer User Guide";font:600 9pt system-ui,"Segoe UI",sans-serif;color:#444;border-bottom:.75pt solid #999;padding-bottom:4pt;margin-bottom:16pt;vertical-align:bottom}
+ @top-center{content:"";border-bottom:.75pt solid #999;padding-bottom:4pt;margin-bottom:16pt}
+ @top-right{font:9pt system-ui,"Segoe UI",sans-serif;color:#444;border-bottom:.75pt solid #999;padding-bottom:4pt;margin-bottom:16pt;vertical-align:bottom}
+ @bottom-left{content:"dkrist.github.io/model-viewer";font:9pt system-ui,"Segoe UI",sans-serif;color:#444}
+ @bottom-right{content:"Page " counter(page) " of " counter(pages);font:9pt system-ui,"Segoe UI",sans-serif;color:#444}}
+@page start{@top-right{content:"Quick start"}}
+@page install{@top-right{content:"Install the app"}}
+@page open{@top-right{content:"Open files"}}
+@page look{@top-right{content:"Colors and section view"}}
+@page parts{@top-right{content:"Parts and sizes"}}
+@page fix{@top-right{content:"Updates and problems"}}
+/* The first page carries the title, so it has no running head */
+@page :first{@top-left{content:none;border:0}@top-center{content:none;border:0}@top-right{content:none;border:0}}
+/* ---- Text ---- */
+*{box-sizing:border-box}body{margin:0;font:11pt/1.5 system-ui,"Segoe UI",-apple-system,sans-serif;color:#111;print-color-adjust:exact;-webkit-print-color-adjust:exact}
+section{break-before:page}#start{page:start}#install{page:install}#open{page:open}#look{page:look}#parts{page:parts}#fix{page:fix}
+h1{font-size:30pt;line-height:1.1;margin:0 0 6pt}h2{font-size:19pt;line-height:1.2;margin:0 0 8pt;color:#146c50}h3{font-size:12.5pt;margin:16pt 0 4pt}
+h2,h3{break-after:avoid}p{margin:0 0 8pt;orphans:3;widows:3}ol,ul{margin:0 0 8pt;padding-left:20pt}li{margin:3pt 0}
+a{color:inherit}code{font:10pt Consolas,Menlo,monospace}
+table{width:100%;border-collapse:collapse;margin:4pt 0 10pt}td,th{text-align:left;vertical-align:top;padding:5pt 10pt 5pt 0;border-bottom:.5pt solid #bbb}th{border-bottom:1pt solid #444;font-size:10pt}
+td:first-child{width:32%;font-weight:600}tr,li,figure{break-inside:avoid}
+.check{list-style:none;padding:0}.check li{padding-left:22pt;position:relative;margin:7pt 0}
+.check li::before{content:"";position:absolute;left:0;top:2.5pt;width:10pt;height:10pt;border:1pt solid #111;border-radius:2pt}
+kbd{font:inherit;font-size:10pt;padding:0 5pt;border:.75pt solid #555;border-radius:3pt}
+figure{margin:8pt 0 12pt}figure img{display:block;width:100%;border:.5pt solid #999}figcaption{font-size:9.5pt;color:#444;margin-top:4pt}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:16pt}
+.lead{font-size:13pt;color:#333;margin-bottom:14pt}
+#fix td:first-child{width:40%}#fix td{padding-top:4pt;padding-bottom:4pt}
+/* Contents: section name, dotted line, page number */
+.toc{list-style:none;padding:0;margin:0}.toc a{display:flex;align-items:baseline;gap:6pt;text-decoration:none}.toc i{flex:1;border-bottom:1pt dotted #777}
+</style></head><body>
+<h1>Model Viewer User Guide</h1>
+<p class="lead">See your .stl and .3mf files in 3D before you print them.</p>
+<figure><img src="app.jpg" alt="Model Viewer with a three-part box open. The controls are on the right."><figcaption>The model is on the left, and the controls are on the right.</figcaption></figure>
+<h3>Contents</h3>
+<ul class="toc">
+<li><a href="#start">Quick start<i></i>2</a></li>
+<li><a href="#install">Install the app<i></i>3</a></li>
+<li><a href="#open">Open files<i></i>4</a></li>
+<li><a href="#look">Colors and section view<i></i>5</a></li>
+<li><a href="#parts">Parts and sizes<i></i>6</a></li>
+<li><a href="#fix">Updates and problems<i></i>7</a></li>
+</ul>
+<p style="margin-top:14pt;font-size:9.5pt;color:#444">December 2026 edition. Model Viewer is free, and your files stay on your computer.</p>
+
+<section id="start">
+<h2>Quick start</h2>
+<p>Work through these steps once to try the main features. Any .stl or .3mf file will do.</p>
+<ul class="check">
+<li>Go to <b>dkrist.github.io/model-viewer</b> in your browser.</li>
+<li>Click <b>Install app</b>, then confirm. You can also skip this and keep using the web page.</li>
+<li>Drag an .stl or .3mf file onto the window, or click <b>Open files…</b></li>
+<li>Drag on the model to turn it, and scroll to zoom.</li>
+<li>Click <b>Fit</b> to center the model again.</li>
+<li>Pick a swatch under <b>Model color</b>.</li>
+<li>Tick <b>Section view</b> and move the slider to look inside.</li>
+<li>If the file has several parts, move the <b>Explode parts</b> slider.</li>
+</ul>
+<h3>Move the view</h3>
+<table>
+<tr><td>Turn</td><td>Drag with the left mouse button, or with one finger on a touch screen</td></tr>
+<tr><td>Zoom</td><td>Scroll, or pinch on a touch screen</td></tr>
+<tr><td>Slide sideways</td><td>Drag with the right mouse button, or hold <kbd>Shift</kbd> and drag</td></tr>
+<tr><td>Go to a set view</td><td>Click <b>Iso</b>, <b>Top</b>, <b>Front</b>, <b>Right</b> or <b>Bottom</b></td></tr>
+<tr><td>Center the model</td><td>Click <b>Fit</b></td></tr>
+</table>
+<h3>Keys</h3>
+<table>
+<tr><td><kbd>F</kbd></td><td>Fit the model in the window</td></tr>
+<tr><td><kbd>W</kbd></td><td>Wireframe on or off</td></tr>
+<tr><td><kbd>?</kbd></td><td>Open Help</td></tr>
+</table>
+</section>
+
+<section id="install">
+<h2>Install the app</h2>
+<p>Installing gives Model Viewer its own window and icon, and it then works without internet. There is no setup file to download.</p>
+<ul class="check">
+<li>Open <b>dkrist.github.io/model-viewer</b> in Microsoft Edge or Google Chrome.</li>
+<li>Click <b>Install app</b> in the panel on the right, then confirm.</li>
+<li>If you're asked whether the app may open files, click <b>Allow</b>.</li>
+<li>Find it later in the Start menu on Windows, or in Spotlight or your Applications folder on a Mac.</li>
+</ul>
+<h3>What each browser can do</h3>
+<table>
+<tr><th>Browser</th><th>How to install</th><th>Opens files from Explorer or Finder</th></tr>
+<tr><td>Edge or Chrome, on Windows or Mac</td><td>Click <b>Install app</b></td><td>Yes</td></tr>
+<tr><td>Safari on a Mac</td><td>Choose <b>File</b> &gt; <b>Add to Dock</b>, then click <b>Add</b>. Needs macOS Sonoma 14 or later.</td><td>No. Open files from inside the app.</td></tr>
+<tr><td>Firefox</td><td>Use Edge or Chrome to install</td><td>No</td></tr>
+</table>
+<h3>If the Install app button shows steps instead</h3>
+<p>The browser may not have offered the install yet, or the app may already be installed. Follow the steps shown under the button, or use the browser's own menu:</p>
+<table>
+<tr><td>Edge</td><td><b>…</b> menu &gt; <b>More tools</b> &gt; <b>Apps</b> &gt; <b>Install this site as an app</b></td></tr>
+<tr><td>Chrome</td><td><b>⋮</b> menu &gt; <b>Cast, save, and share</b> &gt; <b>Install page as app</b></td></tr>
+</table>
+</section>
+
+<section id="open">
+<h2>Open files</h2>
+<p>Model Viewer opens .stl and .3mf files, including Bambu Studio projects with several colors. Your original files are never changed.</p>
+<table>
+<tr><td>Drag and drop</td><td>Drag one or more files onto the window</td></tr>
+<tr><td>Open files…</td><td>Click the button and choose one or more files</td></tr>
+<tr><td>From Windows</td><td>Right-click a file, then <b>Open with</b> &gt; <b>Choose another app</b> &gt; <b>Model Viewer</b></td></tr>
+<tr><td>From a Mac</td><td>Right-click a file in Finder, then <b>Open With</b> &gt; <b>Model Viewer</b></td></tr>
+</table>
+<p>The last two need the app installed from Edge or Chrome. If you're asked whether Model Viewer may open the file, click <b>Allow</b>.</p>
+<h3>Several files at once</h3>
+<p>Files are placed side by side. Untick <b>Place separate files side by side</b> to keep the positions saved in the files. <b>Remove</b> takes away one file, and <b>Clear</b> takes away all of them.</p>
+<h3>Open files with a double-click</h3>
+<p>To do this, make Model Viewer the default app. Skip it if you want a double-click to keep opening your slicer.</p>
+<p><b>On Windows 11</b></p>
+<ul class="check">
+<li>Open <b>Settings</b> &gt; <b>Apps</b> &gt; <b>Default apps</b>.</li>
+<li>Type <b>.stl</b> in the file type box and select the result.</li>
+<li>Choose <b>Model Viewer</b>, then click <b>Set default</b>.</li>
+<li>Do the same for <b>.3mf</b>.</li>
+</ul>
+<p><b>On a Mac</b></p>
+<ul class="check">
+<li>Select an .stl file in Finder, then choose <b>File</b> &gt; <b>Get Info</b>.</li>
+<li>Under <b>Open with</b>, choose <b>Model Viewer</b>.</li>
+<li>Click <b>Change All</b>.</li>
+<li>Do the same for a .3mf file.</li>
+</ul>
+</section>
+
+<section id="look">
+<h2>Colors and section view</h2>
+<h3 style="margin-top:0">Change the color</h3>
+<table>
+<tr><td>Whole model</td><td>Pick a swatch under <b>Model color</b>, or click <b>Custom color…</b></td></tr>
+<tr><td>One part</td><td>Click the color square beside it in the <b>Parts</b> list</td></tr>
+<tr><td>Back to the start</td><td>Click <b>Reset to original</b></td></tr>
+</table>
+<p>The app remembers the last model color and uses it for the next .stl file. A .3mf file opens in its own colors.</p>
+<h3>Look inside with the section view</h3>
+<p>The section view cuts the model open, so you can check walls, cavities and how parts fit.</p>
+<ul class="check">
+<li>Tick <b>Section view</b>.</li>
+<li>Choose a direction: <b>X</b> cuts across the width, <b>Y</b> across the depth and <b>Z</b> across the height.</li>
+<li>Move the slider, or type an exact position in mm.</li>
+<li>Click <b>Flip side</b> to see the other half.</li>
+</ul>
+<div class="two">
+<figure><img src="color.jpg" alt="The box with every part in orange"><figcaption>One color for the whole model</figcaption></figure>
+<figure><img src="section.jpg" alt="The box cut open, with the cut faces filled in"><figcaption>Section view, cut along Y. The solid color shows the cut.</figcaption></figure>
+</div>
+</section>
+
+<section id="parts">
+<h2>Parts and sizes</h2>
+<h3 style="margin-top:0">Work with parts</h3>
+<table>
+<tr><td>Pull parts apart</td><td>Move the <b>Explode parts</b> slider. The file needs more than one part.</td></tr>
+<tr><td>Hide a part</td><td>Untick it in the <b>Parts</b> list</td></tr>
+<tr><td>See the triangles</td><td>Tick <b>Wireframe</b></td></tr>
+<tr><td>Hide the print bed</td><td>Untick <b>Show 256 mm print bed</b></td></tr>
+</table>
+<figure style="width:46%"><img src="explode.jpg" alt="The lid and label lifted off the box"><figcaption>Explode parts lifts the lid and label off this box.</figcaption></figure>
+<h3>Read the Size table</h3>
+<table>
+<tr><td>Width, depth, height</td><td>The size of everything showing, in mm. Hidden parts don't count.</td></tr>
+<tr><td>Triangles</td><td>How detailed the model is. Very high numbers can be slow to turn.</td></tr>
+<tr><td>Volume</td><td>The amount of solid material, in cm³</td></tr>
+<tr><td>Solid PLA weight</td><td>The weight if printed completely solid. A print with infill weighs less, so use your slicer for the real figure.</td></tr>
+</table>
+</section>
+
+<section id="fix">
+<h2>Updates and problems</h2>
+<h3 style="margin-top:0">Updates</h3>
+<p>The app updates itself when you open it with internet. If something new doesn't show, close the app and open it again.</p>
+<h3>If something goes wrong</h3>
+<table>
+<tr><th>Problem</th><th>What to do</th></tr>
+<tr><td>The model has disappeared</td><td>Click <b>Fit</b>. Also check that its box is ticked in the <b>Parts</b> list.</td></tr>
+<tr><td>Part of the model is missing</td><td>Untick <b>Section view</b>.</td></tr>
+<tr><td>The print bed has disappeared</td><td>The bed hides when you look from below, so you can see the underside.</td></tr>
+<tr><td>A .3mf file shows one color</td><td>The file may not have colors saved in it. Bambu Studio projects do.</td></tr>
+<tr><td>The cut has gaps or stray color</td><td>The model may have holes in its surface. Your slicer may be able to repair it.</td></tr>
+<tr><td>A large file is slow</td><td>Give it a few seconds, then hide the parts you don't need.</td></tr>
+<tr><td>Model Viewer isn't in the Open with list</td><td>Install it from Edge or Chrome, and click <b>Allow</b> if asked. If it's already installed, uninstall it and install it again.</td></tr>
+</table>
+<h3>Uninstall</h3>
+<table>
+<tr><td>Windows</td><td><b>Settings</b> &gt; <b>Apps</b> &gt; <b>Installed apps</b>, find Model Viewer, then choose <b>Uninstall</b></td></tr>
+<tr><td>Edge, Windows or Mac</td><td>Go to <code>edge://apps</code> and uninstall Model Viewer there</td></tr>
+<tr><td>Chrome, Windows or Mac</td><td>Go to <code>chrome://apps</code>, right-click Model Viewer, then choose <b>Remove from Chrome</b></td></tr>
+</table>
+<h3>Get help</h3>
+<p>Report a problem at <b>github.com/dkrist/model-viewer/issues</b>. Say which browser you use and what happened.</p>
+</section>
+</body></html>

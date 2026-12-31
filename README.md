@@ -15,6 +15,7 @@ A small 3D viewer for 3D-printing files. Drop in `.stl` or `.3mf` files (includi
 - Model color: filament swatches, a custom color, and reset to the original colors. The last color is remembered in the browser for the next `.stl`; `.3mf` files open in their own colors
 - Section view: cut the model open along X, Y or Z at an exact position in mm, with the cut faces filled in. The cut stays with each part when exploded
 - Show/hide and recolour each part, wireframe (**W** key), explode slider
+- Help button (**?** key): a short guide inside the app, with a link to the full [printable guide](guide.pdf)
 - Size readout: width × depth × height, triangle count, volume and solid-PLA weight
 - Separate files placed side by side; 256 mm print bed for scale
 
@@ -48,11 +49,14 @@ Edit or replace `index.html`, change `VERSION` in `sw.js` (for example `model-vi
 
 Edit `src/app.html`, then run `python tools/build.py` to rebuild `index.html` (it inlines three.js from `vendor/three-r128/`). See [docs/BUILD_NOTES.md](docs/BUILD_NOTES.md) for how it works and [docs/ROADMAP.md](docs/ROADMAP.md) for what's next.
 
+To change the printable guide, edit `docs/guide/guide.html`, then run `python tools/build_guide.py` (it uses the Edge or Chrome on your computer).
+
 ## Files
 
 | File | Purpose |
 |---|---|
 | `index.html` | The whole viewer, built from `src/app.html` (three.js r128 is included in the file) |
+| `guide.pdf` | Printable user guide, built from `docs/guide/` |
 | `src/`, `vendor/`, `tools/` | Source, three.js r128 and the build script |
 | `docs/` | Build notes, roadmap and project brief |
 | `manifest.webmanifest` | App name, icons, and the `.stl` / `.3mf` file handlers |
