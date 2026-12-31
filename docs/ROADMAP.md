@@ -5,6 +5,11 @@
 - Offline, installable STL/3MF viewer with Bambu colours, views, show/hide, explode and a size readout
 - GitHub Pages hosting and the Edge app install, with **Open with** for `.stl` / `.3mf`
 
+## Done (v3, Dec 2026)
+
+- Model color swatches, custom color, remembered color and reset
+- Hover messages, and the hand pointer on everything clickable
+
 ## Next: Windows Explorer preview-pane add-in (planned, not started)
 
 **Goal:** select an `.stl` or `.3mf` in File Explorer and see a rotatable 3D preview in the preview pane (Alt+P), with Bambu filament colours. That's what Microsoft's 3D Viewer used to do before it was retired.

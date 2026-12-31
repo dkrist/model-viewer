@@ -1,4 +1,6 @@
 <!DOCTYPE html>
+<!-- Model Viewer source page: the layout, styling and code for viewing .STL and .3MF files.
+     Edit this file, then run tools/build.py to rebuild index.html (never edit index.html by hand). -->
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Model Viewer — STL &amp; 3MF</title>
 <link rel="manifest" href="manifest.webmanifest">
@@ -20,6 +22,8 @@ button{font:inherit;padding:7px 8px;border:1px solid var(--line);background:tran
 button:hover{border-color:var(--acc)}button.on{background:var(--acc);color:#fff;border-color:var(--acc)}
 .pri{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:600}
 .g{display:grid;gap:6px}.g2{grid-template-columns:1fr 1fr}.g3{grid-template-columns:1fr 1fr 1fr}
+/* FIX 2026-12-31: browsers show the arrow on checkboxes and sliders, so give every clickable control the hand pointer */
+label,input[type=checkbox],input[type=range],input[type=color]{cursor:pointer}
 label.row{display:flex;align-items:center;gap:8px;margin:5px 0;cursor:pointer;font-size:13px}
 input[type=range]{width:100%;accent-color:var(--acc)}
 table{width:100%;border-collapse:collapse;font-size:12.5px}td{padding:3px 0;border-bottom:1px solid var(--line)}td:last-child{text-align:right;color:var(--mute)}
@@ -28,7 +32,16 @@ table{width:100%;border-collapse:collapse;font-size:12.5px}td{padding:3px 0;bord
 .file span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .file button{padding:1px 7px;font-size:11px}
 .part{display:flex;align-items:center;gap:7px;padding:2px 0 2px 4px}
-.part input[type=color]{width:18px;height:18px;border:0;padding:0;background:none;cursor:pointer}
+/* Color squares: large enough to notice and tap, with a border so white and black show on either theme */
+input[type=color]{width:24px;height:24px;flex:none;border:1px solid var(--mute);border-radius:5px;padding:0;background:none;overflow:hidden}
+input[type=color]::-webkit-color-swatch-wrapper{padding:0}input[type=color]::-webkit-color-swatch{border:0;border-radius:0}
+input[type=color]::-moz-color-swatch{border:0}
+/* Model color: one row of swatch buttons, then the custom color and reset controls */
+#swatches{display:grid;grid-template-columns:repeat(10,1fr);gap:5px}
+.sw{aspect-ratio:1;padding:0;border:1px solid var(--mute);border-radius:50%}
+.sw.on{outline:2px solid var(--acc);outline-offset:2px}
+.colorrow{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:10px;font-size:13px}
+.colorrow label{display:flex;align-items:center;gap:8px}
 .part .n{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .part .t{color:var(--mute);font-size:11.5px}
 #err div{font-size:12.5px;margin:6px 0;padding:6px 8px;border-radius:6px;background:rgba(192,57,43,.12);color:var(--err)}
@@ -37,20 +50,25 @@ table{width:100%;border-collapse:collapse;font-size:12.5px}td{padding:3px 0;bord
 </style></head><body>
 <div id="v"><div id="drop"><b>Drop STL or 3MF files here</b><span>or use Open files. Nothing is uploaded; files stay on this computer.</span></div><div id="stat"></div></div>
 <aside>
-<h1>Model Viewer</h1><p class="sub">STL and 3MF, including Bambu Studio multi-colour projects</p>
+<h1>Model Viewer</h1><p class="sub">STL and 3MF, including Bambu Studio multicolor projects</p>
 <div class="g g2" style="margin-top:12px"><button class="pri" id="open">Open files…</button><button id="clear">Clear</button></div>
 <input type="file" id="fi" accept=".stl,.3mf" multiple hidden>
 <div id="err"></div>
 <h2>Views</h2>
 <div class="g g3"><button data-v="iso">Iso</button><button data-v="top">Top</button><button data-v="front">Front</button>
-<button data-v="right">Right</button><button data-v="bottom">Bottom</button><button data-v="fit">Fit</button></div>
+<button data-v="right">Right</button><button data-v="bottom">Bottom</button><button data-v="fit" title="Center the model and fit it in the window (F key)">Fit</button></div>
+<!-- Model color: recolors every part at once. The swatch buttons are created in the script from SWATCHES. -->
+<h2>Model color</h2>
+<div id="swatches"></div>
+<div class="colorrow"><label title="Choose any color for the whole model"><input type="color" id="custom" value="#9a9a96">Custom color…</label>
+<button id="resetColor" title="Go back to the file's own colors and stop using your remembered color">Reset to original</button></div>
 <h2>Display</h2>
-<label class="row"><input type="checkbox" id="wire">Wireframe</label>
+<label class="row" title="Show only the triangle edges, so you can see through the model (W key)"><input type="checkbox" id="wire">Wireframe</label>
 <label class="row"><input type="checkbox" id="bed" checked>Show 256 mm print bed</label>
-<label class="row"><input type="checkbox" id="spread" checked>Place separate files side by side</label>
-<label style="font-size:12px;color:var(--mute)">Explode parts<input type="range" id="ex" min="0" max="100" value="0"></label>
+<label class="row" title="When off, files keep the positions saved in them and may overlap"><input type="checkbox" id="spread" checked>Place separate files side by side</label>
+<label style="font-size:12px;color:var(--mute)" title="Slide to move the parts away from each other and see how they fit together">Explode parts<input type="range" id="ex" min="0" max="100" value="0"></label>
 <h2>Size</h2><table id="info"><tr><td>Nothing loaded</td><td></td></tr></table>
-<h2>Parts</h2><div id="parts"><p class="sub">Parts appear here with show/hide and colour.</p></div>
+<h2>Parts</h2><div id="parts"></div>
 <div class="foot">Drag to rotate · scroll to zoom · right-drag to pan · <b>F</b> fit · <b>W</b> wireframe<br>Volume and weight assume solid PLA (1.24 g/cm³); real prints with infill weigh less.</div>
 </aside>
 <script>/* three.js r128 (MIT) */
@@ -1562,13 +1580,37 @@ async function load3MF(name,buf){const z=await unzip(buf),dec=new TextDecoder(),
   await walk(top,root,T,0,null);if(obj.parts.length)objects.push(obj);}
  if(!objects.length)throw new Error('No printable objects found in this 3MF.');
  return {name,objects};}
-function loadSTL(name,buf){const g=new THREE.STLLoader().parse(buf);return {name,objects:[{name:name.replace(/\.stl$/i,''),parts:[{name:'Mesh',geo:g,color:PALETTE[(files.length+1)%PALETTE.length]}]}]};}
+function loadSTL(name,buf){const g=new THREE.STLLoader().parse(buf);return {name,isSTL:true,objects:[{name:name.replace(/\.stl$/i,''),parts:[{name:'Mesh',geo:g,color:PALETTE[(files.length+1)%PALETTE.length]}]}]};}
+
+// ---------- model color ----------
+// Standard swatches, in typical filament colors. Black is a dark gray because pure black would hide the model's shading.
+const SWATCHES=[['Black','#2b2b2b'],['White','#ffffff'],['Gray','#8e9089'],['Red','#c8202f'],['Orange','#f0781e'],
+ ['Yellow','#f5cf1b'],['Green','#1fa04a'],['Blue','#1f5fd0'],['Purple','#7a43b6'],['Brown','#7a4b2c']];
+const COLOR_KEY='model-viewer-color';// name under which the browser stores the remembered color
+// The remembered color, or null when there is none. Storage can be blocked or hold bad data, so both cases are handled.
+let savedColor=null;
+try{const c=localStorage.getItem(COLOR_KEY);if(/^#[0-9a-f]{6}$/i.test(c||''))savedColor=c.toLowerCase();}catch(e){}
+function rememberColor(c){savedColor=c;try{if(c)localStorage.setItem(COLOR_KEY,c);else localStorage.removeItem(COLOR_KEY);}catch(e){}}
+const allParts=()=>files.flatMap(fl=>fl.objects.flatMap(o=>o.parts));
+// Recolor one part, keeping its 3D material, its stored color and its square in the parts list in step.
+function setPartColor(p,c){p.color=c;p.mat.color.set(c);if(p.square)p.square.value=c;}
+// Recolor everything that is open, and remember the choice for the next .STL.
+function setModelColor(c){rememberColor(c);allParts().forEach(p=>setPartColor(p,c));showModelColor();}
+// Put back the colors each file opened with, and forget the remembered color.
+function resetColors(){rememberColor(null);allParts().forEach(p=>setPartColor(p,p.original));showModelColor();}
+// Ring the swatch in use. With mixed part colors no swatch is ringed; with nothing open, the remembered color is.
+function showModelColor(){const used=new Set(allParts().map(p=>p.color.toLowerCase()));
+ const now=used.size?(used.size===1?[...used][0]:null):savedColor;
+ document.querySelectorAll('.sw').forEach(b=>{const on=b.dataset.c===now;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on);});
+ if(now)$('custom').value=now;}
 
 // ---------- scene building ----------
 function volumeOf(g){const p=g.attributes.position.array;let v=0;for(let i=0;i<p.length;i+=9){v+=(p[i]*(p[i+4]*p[i+8]-p[i+5]*p[i+7])-p[i+1]*(p[i+3]*p[i+8]-p[i+5]*p[i+6])+p[i+2]*(p[i+3]*p[i+7]-p[i+4]*p[i+6]))/6;}return Math.abs(v);}
 function addFile(fl){fl.group=new THREE.Group();world.add(fl.group);
  for(const o of fl.objects){o.group=new THREE.Group();fl.group.add(o.group);
-  for(const p of o.parts){p.geo.computeVertexNormals();p.geo.computeBoundingBox();p.tri=p.geo.attributes.position.count/3;p.vol=volumeOf(p.geo);
+  for(const p of o.parts){p.original=p.color;// kept for "Reset to original"
+   if(fl.isSTL&&savedColor)p.color=savedColor;// .STL files usually carry no color, so use the remembered one; .3MF files keep their own
+   p.geo.computeVertexNormals();p.geo.computeBoundingBox();p.tri=p.geo.attributes.position.count/3;p.vol=volumeOf(p.geo);
    p.mat=new THREE.MeshStandardMaterial({color:p.color,roughness:.65,metalness:0,side:THREE.DoubleSide});p.mesh=new THREE.Mesh(p.geo,p.mat);
    p.home=p.geo.boundingBox.getCenter(new THREE.Vector3());o.group.add(p.mesh);}}
  files.push(fl);}
@@ -1592,13 +1634,17 @@ function info(){const b=bounds();if(!b){$('info').innerHTML='<tr><td>Nothing loa
  $('info').innerHTML=[['Width (X)',s.x.toFixed(2)+' mm'],['Depth (Y)',s.y.toFixed(2)+' mm'],['Height (Z)',s.z.toFixed(2)+' mm'],['Triangles',tri.toLocaleString()],
   ['Volume',(vol/1000).toFixed(2)+' cm³'],['Solid PLA weight','≈ '+(vol/1000*1.24).toFixed(1)+' g']].map(([a,c])=>`<tr><td>${a}</td><td>${c}</td></tr>`).join('');}
 const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-function partsList(){const el=$('parts');if(!files.length){el.innerHTML='<p class="sub">Parts appear here with show/hide and colour.</p>';return;}el.innerHTML='';
+function partsList(){showModelColor();// the open files changed, so the ringed swatch may have too
+ const el=$('parts');if(!files.length){el.innerHTML='<p class="sub">Parts appear here with show/hide and color.</p>';return;}
+ el.innerHTML='<p class="sub">Click a color square to recolor just that part.</p>';
  files.forEach((fl,fi)=>{const h=document.createElement('div');h.className='file';h.innerHTML=`<span title="${esc(fl.name)}">${esc(fl.name)}</span>`;
   const rm=document.createElement('button');rm.textContent='Remove';rm.onclick=()=>{world.remove(fl.group);fl.objects.forEach(o=>o.parts.forEach(p=>{p.geo.dispose();p.mat.dispose();}));files.splice(fi,1);layout();partsList();fit();};h.appendChild(rm);el.appendChild(h);
   const many=fl.objects.length>40;
   fl.objects.forEach(o=>o.parts.forEach(p=>{const r=document.createElement('label');r.className='part';
-   const cb=document.createElement('input');cb.type='checkbox';cb.checked=p.mesh.visible;cb.onchange=()=>{p.mesh.visible=cb.checked;info();};
-   const cc=document.createElement('input');cc.type='color';cc.value=p.color;cc.oninput=()=>{p.mat.color.set(cc.value);};
+   const cb=document.createElement('input');cb.type='checkbox';cb.checked=p.mesh.visible;cb.title='Show or hide this part';cb.onchange=()=>{p.mesh.visible=cb.checked;info();};
+   const cc=document.createElement('input');cc.type='color';cc.value=p.color;cc.title="Click to change this part's color";p.square=cc;
+   // FIX 2026-12-31: store the new color on the part, so its square doesn't show the old color after another file is opened
+   cc.oninput=()=>{setPartColor(p,cc.value);showModelColor();};
    const n=document.createElement('span');n.className='n';n.textContent=o.parts.length>1?`${o.name} · ${p.name}`:o.name;n.title=n.textContent;
    const t=document.createElement('span');t.className='t';t.textContent=(p.tri/1000).toFixed(p.tri<10000?1:0)+'k';
    r.append(cb,cc,n,t);el.appendChild(r);}));});}
@@ -1621,6 +1667,10 @@ async function openFiles(list){$('err').innerHTML='';const errs=[];
 $('open').onclick=()=>$('fi').click();$('fi').onchange=e=>{openFiles([...e.target.files]);e.target.value='';};
 $('clear').onclick=()=>{for(const fl of files){world.remove(fl.group);fl.objects.forEach(o=>o.parts.forEach(p=>{p.geo.dispose();p.mat.dispose();}));}files=[];partsList();info();status();$('err').innerHTML='';};
 document.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>setView(b.dataset.v));
+// Model color: build one button per swatch, then connect the custom color and reset controls
+for(const [name,c] of SWATCHES){const b=document.createElement('button');b.className='sw';b.dataset.c=c;b.style.background=c;b.title=name;b.setAttribute('aria-label',name);
+ b.onclick=()=>setModelColor(c);$('swatches').appendChild(b);}
+$('custom').oninput=()=>setModelColor($('custom').value);$('resetColor').onclick=resetColors;
 $('wire').onchange=setWire;$('bed').onchange=()=>{};$('spread').onchange=()=>{layout();fit();};$('ex').oninput=explode;
 let dragN=0;addEventListener('dragenter',e=>{e.preventDefault();dragN++;document.body.classList.add('dragging');});
 addEventListener('dragleave',e=>{dragN--;if(dragN<=0){dragN=0;document.body.classList.remove('dragging');}});
@@ -1631,5 +1681,5 @@ addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;if(e.key==='
 if('launchQueue' in window){launchQueue.setConsumer(async p=>{if(p.files&&p.files.length){const fs=[];for(const h of p.files)fs.push(await h.getFile());openFiles(fs);}});}
 // offline support when hosted (GitHub Pages)
 if('serviceWorker' in navigator&&location.protocol==='https:'&&!/claude/.test(location.hostname)){navigator.serviceWorker.register('sw.js').catch(()=>{});}
-status();setView('iso');
+partsList();status();setView('iso');
 </script></body></html>

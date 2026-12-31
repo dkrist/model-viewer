@@ -40,6 +40,10 @@ Live: https://dkrist.github.io/model-viewer/ · Repo: https://github.com/dkrist/
   - Separate files are placed side by side along X with a 10 mm gap (toggle).
   - Explode moves each part away from the file's centre.
   - The 256 mm bed grid follows the models: it's centred under them at their lowest Z.
+- **Model color:** `setModelColor` recolors every part and saves the color in `localStorage` (`model-viewer-color`).
+  - `.stl` files open in the saved color; `.3mf` files keep their own until a model color is picked.
+  - Recoloring one part from the parts list isn't saved.
+  - Reset restores each part's `original` color and forgets the saved one.
 - **Size readout:** world-space bounding box of visible parts, triangle count, signed-volume sum, and weight at 1.24 g/cm³ for solid PLA.
 - **Open with:** `launchQueue.setConsumer` takes file handles from the OS.
 - **Service worker:** registered only on https and not inside claude.ai.

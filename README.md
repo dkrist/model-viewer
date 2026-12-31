@@ -12,6 +12,7 @@ A small 3D viewer for 3D-printing files. Drop in `.stl` or `.3mf` files (includi
 - Bambu 3MF: multi-part objects, filament colours from the project, part names
 - Plain 3MF (Cup Maker plates, other slicers) and binary or ASCII STL
 - Views: Iso, Top, Front, Right, Bottom, Fit (**F** key)
+- Model color: filament swatches, a custom color, and reset to the original colors. The last color is remembered in the browser for the next `.stl`; `.3mf` files open in their own colors
 - Show/hide and recolour each part, wireframe (**W** key), explode slider
 - Size readout: width × depth × height, triangle count, volume and solid-PLA weight
 - Separate files placed side by side; 256 mm print bed for scale
